@@ -237,12 +237,12 @@ spec("CHttp bounded WebSocket command scheduling") {
     check_equal(impl->owner.websocket_command_claims, 0u);
     check_equal(atomic_load(&impl->buffer_bytes), 7u);
     check_equal(chttp_server_websocket_send_text(&sessions[0], "late", 4u), SALTS_ESHUTDOWN);
-    check_equal(impl->owner.websocket_abort_head, &impl->connections[0].websocket_peer);
+    check(impl->owner.websocket_abort_head == &impl->connections[0].websocket_peer);
     /* Exercise retirement before the owner consumes the intent. No fake native
      * close is needed: the socket integration test covers terminal dispatch. */
     chttp_server_websocket_peer_retire(&impl->connections[0].websocket_peer);
     impl->connections[0].active = false;
-    check_equal(impl->owner.websocket_abort_head, NULL);
+    check(impl->owner.websocket_abort_head == NULL);
     check_equal(chttp_server_websocket_abort(&sessions[0]), SALTS_ENOENT);
     check_equal(chttp_server_websocket_send_text(&sessions[1], "z", 1u), SALTS_OK);
     check_equal(chttp_server_websocket_commands_progress(impl, &impl->owner), SALTS_OK);
