@@ -15,9 +15,9 @@ plugins and CFlow execution; SaltsUtils supplies DataBind, IDL and Jinja.
 | Release input | CMake package | SDK root | Responsibility |
 | --- | --- | --- | --- |
 | `SALTS_BASE_VERSION=0.1.11` | `SaltsBase` | `SALTS_BASE_ROOT` | Core, NativeIO, parsers, TinyTest |
-| `CMETA_VERSION=0.1.11` | `CMeta` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
+| `CMETA_VERSION=0.1.12` | `CMeta` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
 | `SALTS_CNET_VERSION=0.1.22` | `SaltsCNet` | `SALTS_CNET_ROOT` | CNet and Crypto |
-| `SALTS_UTILS_VERSION=0.1.10` | `SaltsUtils` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
+| `SALTS_UTILS_VERSION=0.1.11` | `SaltsUtils` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
 | `VCPKG_CACHE_VERSION=0.1.9` | preinstalled vcpkg profile | `VCPKG_INSTALLED_DIR` | Third-party packages and compiler contract |
 
 Upstream versions and immutable refs come only from the repository `.env`,
@@ -36,11 +36,11 @@ with the SDK roots above. After changing an SDK, compiler or triplet,
 configure explicitly with `cmake --fresh --preset <user-preset>`; normal configure
 does not clear package caches or select another dependency source.
 
-SaltsUtils 0.1.10 declares CMeta 0.1.11 source SDKs from immutable ref
-`d1df804d8ec929a9dc8d9db080a40e62baaffc9e`, built against Base 0.1.11.
+SaltsUtils 0.1.11 declares CMeta 0.1.12 source SDKs from immutable ref
+`abf6b803f1377c6e0354d75ef471ea3ce566a1e0`, built against Base 0.1.11.
 CI reuses that release's `build-cmeta-sdk.ps1` for target and Android host SDKs.
 
-SaltsUtils 0.1.10 supplies IDL generation. `vendor/cjwt` implements JWT/JWE
+SaltsUtils 0.1.11 supplies IDL generation. `vendor/cjwt` implements JWT/JWE
 using the public Salts::Crypto key, signature and symmetric APIs. HTTP and S3
 digest helpers use the same target. CHttp does not compile, discover or link
 cryptographic backends directly.

@@ -3,7 +3,7 @@ include(CMakeOptions.cmake)
 
 project(
         Chttp
-        VERSION 0.1.7
+        VERSION 0.1.8
         LANGUAGES C CXX
 )
 
