@@ -384,8 +384,9 @@ int chttp_server_websocket_session_capture(const chttp_websocket *websocket,
  * Thread-safe copied command admission for a captured server WebSocket.
  * SALTS_OK means the bounded server queue owns a copy, not that the message
  * reached the transport or peer. SALTS_ENOBUFS applies backpressure before
- * copying. The owner validates the captured generation when consuming commands;
- * stale sessions are discarded, never delivered to a reused connection slot.
+ * copying. Stale captured identities return ENOENT; an accepted abort seals
+ * admission with ESHUTDOWN, including copies racing abort. The owner validates
+ * the identity again when consuming accepted commands.
  * These admission-only APIs do not report per-command asynchronous failures.
  * Commands retain publication order within each session; backpressure on one
  * session does not prevent other sessions in the same owner from progressing.
@@ -404,6 +405,15 @@ int chttp_server_websocket_send_pong(const chttp_server_websocket_session *sessi
 
 int chttp_server_websocket_close(const chttp_server_websocket_session *session, uint16_t code,
                                  const void *reason, size_t reason_size);
+
+/* Thread-safe terminal cancellation, distinct from an ordered graceful
+ * WebSocket CLOSE. One preallocated intent in each live H1/H2 peer; ordinary
+ * command saturation cannot reject it. SALTS_OK seals this exact identity,
+ * cancels pending commands on its owner, and requests H1 transport close or
+ * H2 stream reset. Accepted native I/O retains its terminal ownership.
+ * Duplicate live intent: EALREADY; stale: ENOENT; server stop: ESHUTDOWN.
+ * Server lifetime must cover the caller. */ 
+int chttp_server_websocket_abort(const chttp_server_websocket_session *session);
 
 /** Immutable, application-owned CORS policy; retain it and its strings until server destruction. */
 typedef struct chttp_server_cors_options {

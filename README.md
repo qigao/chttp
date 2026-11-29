@@ -16,7 +16,7 @@ plugins and CFlow execution; SaltsUtils supplies DataBind, IDL and Jinja.
 | --- | --- | --- | --- |
 | `SALTS_BASE_VERSION=0.1.11` | `SaltsBase` | `SALTS_BASE_ROOT` | Core, NativeIO, parsers, TinyTest |
 | `CMETA_VERSION=0.1.12` | `CMeta` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
-| `SALTS_CNET_VERSION=0.1.22` | `SaltsCNet` | `SALTS_CNET_ROOT` | CNet and Crypto |
+| `SALTS_CNET_VERSION=0.1.24` | `SaltsCNet` | `SALTS_CNET_ROOT` | CNet and Crypto |
 | `SALTS_UTILS_VERSION=0.1.11` | `SaltsUtils` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
 | `VCPKG_CACHE_VERSION=0.1.9` | preinstalled vcpkg profile | `VCPKG_INSTALLED_DIR` | Third-party packages and compiler contract |
 
@@ -181,7 +181,7 @@ graph, run native tests through CTest, and install/archive the SDK. Android
 uses a separately restored Linux host `salts-idlc` and its Base/CMeta runtime;
 cross-building and installation do not prove device execution.
 
-The checked-in matrix selects seven profiles matching CNet 0.1.22: Windows
+The checked-in matrix selects seven profiles matching CNet 0.1.24: Windows
 LLVM-MinGW x64/ARM64, Linux Clang x64/ARM64, macOS ARM64, and Android x64/ARM64.
 Desktop profiles run formal CTest; Android profiles cross-build and install.
 The previous release also qualified MSVC, GCC and TSan SDKs; this release does

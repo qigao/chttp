@@ -519,9 +519,9 @@ spec("Application worker WebSocket") {
       ws.limits.capacity = 1u; ws.gate = true; ws_start(); chttp_server_websocket_session stale = {0};
       for (int round = 0; round < 16; ++round) {
         unsigned int code = 0u; check_equal(ws_connect(0, (chttp_protocol)protocol, &code), SALTS_OK);
-        /* Command admission is not peer validation/receipt. The owner must
-         * discard this stale generation before it can reach the new peer. */
-        if (round) check_equal(chttp_server_websocket_send_text(&stale, "stale", 5u), SALTS_OK);
+        /* A retired generation is rejected at command admission, before
+         * copying or publishing a command to the reused connection slot. */
+        if (round) check_equal(chttp_server_websocket_send_text(&stale, "stale", 5u), SALTS_ENOENT);
         check_equal(chttp_websocket_client_send_text(&ws.clients[0], "current", 7u, 5000u), SALTS_OK);
         chttp_websocket_event event = {0}; check_equal(chttp_websocket_client_receive(&ws.clients[0], 5000u, &event), SALTS_OK);
         check_equal(event.kind, CHTTP_WEBSOCKET_EVENT_MESSAGE); check_equal(event.size, 7u); check_equal(event.data, "current", 7u);

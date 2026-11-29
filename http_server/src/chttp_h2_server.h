@@ -31,6 +31,7 @@ int chttp_h2_server_connection_begin_stop(chttp_h2_server_connection *h2);
 bool chttp_h2_server_connection_draining(const chttp_h2_server_connection *h2);
 bool chttp_h2_server_connection_stop_ready(const chttp_h2_server_connection *h2);
 bool chttp_h2_server_connection_stop_waiting(const chttp_h2_server_connection *h2);
+int chttp_h2_server_websocket_abort(chttp_h2_server_connection *h2, int32_t stream_id);
 chttp_server_websocket_peer *chttp_h2_server_websocket_peer_find(chttp_h2_server_connection *h2,
                                                                  int32_t stream_id);
 
