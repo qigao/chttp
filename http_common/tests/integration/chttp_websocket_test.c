@@ -446,9 +446,11 @@ static void chttp_async_ws_test_matrix(bool h2, bool secure, bool peer_close) {
       .alpn_protocols = alpn, .alpn_protocol_count = 1u};
   if (h2) chttp_websocket_test_enable_h2(&server_config, &config.client);
   if (secure) {
-    cert = tt_make_temp_file("async-ws-cert", ".pem");
-    key = tt_make_temp_file("async-ws-key", ".pem");
-    ca = tt_make_temp_file("async-ws-ca", ".pem");
+    /* PEM is content-based. Keep the exclusively reserved temporary names
+     * instead of renaming to an unnecessary suffix (salts-base#27). */
+    cert = tt_make_temp_file("async-ws-cert", NULL);
+    key = tt_make_temp_file("async-ws-key", NULL);
+    ca = tt_make_temp_file("async-ws-ca", NULL);
     check_not_null(cert); check_not_null(key); check_not_null(ca);
     check_equal(tt_write_file(cert, CHTTP_TLS_TEST_CERTIFICATE, sizeof(CHTTP_TLS_TEST_CERTIFICATE)-1u), 0);
     check_equal(tt_write_file(key, CHTTP_TLS_TEST_KEY, sizeof(CHTTP_TLS_TEST_KEY)-1u), 0);
@@ -1232,9 +1234,9 @@ spec("CHTTP WebSocket client/server") {
     unsigned int http_status = 0u;
     uint16_t port = 0u;
     char uri[128];
-    char *cert_path = tt_make_temp_file("chttp-websocket-cert", ".pem");
-    char *key_path = tt_make_temp_file("chttp-websocket-key", ".pem");
-    char *ca_path = tt_make_temp_file("chttp-test-ca", ".pem");
+    char *cert_path = tt_make_temp_file("chttp-websocket-cert", NULL);
+    char *key_path = tt_make_temp_file("chttp-websocket-key", NULL);
+    char *ca_path = tt_make_temp_file("chttp-test-ca", NULL);
 
     check_not_null(cert_path);
     check_not_null(key_path);
@@ -1691,9 +1693,9 @@ spec("CHTTP WebSocket client/server") {
     uint16_t port = 0u;
     char uri[128];
     char second_uri[128];
-    char *cert_path = tt_make_temp_file("chttp-h2-websocket-cert", ".pem");
-    char *key_path = tt_make_temp_file("chttp-h2-websocket-key", ".pem");
-    char *ca_path = tt_make_temp_file("chttp-test-ca", ".pem");
+    char *cert_path = tt_make_temp_file("chttp-h2-websocket-cert", NULL);
+    char *key_path = tt_make_temp_file("chttp-h2-websocket-key", NULL);
+    char *ca_path = tt_make_temp_file("chttp-test-ca", NULL);
 
     check_not_null(cert_path);
     check_not_null(key_path);
