@@ -25,6 +25,14 @@ typedef enum chttp_server_websocket_phase {
 typedef int (*chttp_server_websocket_write_fn)(void *transport, const uint8_t *data, size_t size);
 
 typedef struct chttp_server_websocket_peer {
+  /* Intrusive admission registry and terminal queue, protected by server mutex.
+   * Storage belongs to the actual bounded H1 connection/H2 stream. */
+  struct chttp_server_websocket_peer *registry_next;
+  struct chttp_server_websocket_peer *abort_next, *abort_previous;
+  bool registered;
+  bool abort_requested;
+  bool abort_queued;
+  bool abort_dispatched; /* Owner-only after removal from terminal queue. */
   chttp_server_worker_websocket worker;
   int worker_error;
   bool clean_close;

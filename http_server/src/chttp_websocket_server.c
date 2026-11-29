@@ -162,6 +162,48 @@ static void chttp_server_websocket_event(void *user, cnet_websocket *websocket,
   chttp_active_callback_server = previous_callback_server;
 }
 
+/* All registry/terminal-list functions below require server->mutex.
+ * Only the peer owner registers/unregisters, external callers never retain
+ * a peer pointer after unlocking. The connection's list contains only live
+ * H1/H2 identities, not queued work or reusable stream slots. */
+static chttp_server_websocket_peer *websocket_registry_find_locked(
+    chttp_server_impl *server, const chttp_server_websocket_session *session) {
+  if (!session->connection_slot ||
+      session->connection_slot > server->config.network.connection_capacity)
+    return NULL;
+  chttp_server_connection *connection = &server->connections[session->connection_slot - 1u];
+  for (chttp_server_websocket_peer *peer = connection->websocket_registry;
+       peer; peer = peer->registry_next) {
+    if (peer->server_generation == session->connection_generation &&
+        peer->stream_id == session->stream_id) return peer;
+  }
+  return NULL;
+}
+
+static void websocket_abort_unlink_locked(chttp_server_owner_lane *owner,
+                                         chttp_server_websocket_peer *peer) {
+  if (peer->abort_previous) peer->abort_previous->abort_next = peer->abort_next;
+  else owner->websocket_abort_head = peer->abort_next;
+  if (peer->abort_next) peer->abort_next->abort_previous = peer->abort_previous;
+  else owner->websocket_abort_tail = peer->abort_previous;
+  peer->abort_next = peer->abort_previous = NULL;
+  peer->abort_queued = false;
+}
+
+static void websocket_registry_remove(chttp_server_websocket_peer *peer) {
+  if (!peer->registered) return;
+  chttp_server_impl *server = peer->server;
+  sync_mutex_lock(&server->mutex);
+  chttp_server_connection *connection = &server->connections[peer->server_slot - 1u];
+  chttp_server_websocket_peer **link = &connection->websocket_registry;
+  while (*link != peer) link = &(*link)->registry_next;
+  *link = peer->registry_next;
+  if (peer->abort_queued) websocket_abort_unlink_locked(connection->owner, peer);
+  peer->registry_next = NULL;
+  peer->registered = false;
+  sync_mutex_unlock(&server->mutex);
+}
+
 int chttp_server_websocket_peer_init(chttp_server_websocket_peer *peer, chttp_server_impl *server,
                                      chttp_server_route_record *route, cnet_connection connection,
                                      uint32_t server_slot, uint32_t server_generation,
@@ -171,6 +213,7 @@ int chttp_server_websocket_peer_init(chttp_server_websocket_peer *peer, chttp_se
   int status;
   if (peer == NULL || server == NULL || route == NULL || connection.slot == 0u ||
       connection.generation == 0u || server_slot == 0u || server_generation == 0u ||
+      server_slot > server->config.network.connection_capacity ||
       stream_id < 0 || write == NULL || transport == NULL)
     return SALTS_EINVAL;
   if (peer->engine.impl != NULL || peer->phase != CHTTP_SERVER_WEBSOCKET_NONE) return SALTS_EBUSY;
@@ -197,11 +240,18 @@ int chttp_server_websocket_peer_init(chttp_server_websocket_peer *peer, chttp_se
   peer->write = write;
   peer->transport = transport;
   peer->phase = CHTTP_SERVER_WEBSOCKET_HANDSHAKE;
+  sync_mutex_lock(&server->mutex);
+  chttp_server_connection *record = &server->connections[server_slot - 1u];
+  peer->registry_next = record->websocket_registry;
+  record->websocket_registry = peer;
+  peer->registered = true;
+  sync_mutex_unlock(&server->mutex);
   return SALTS_OK;
 }
 
 void chttp_server_websocket_peer_reset(chttp_server_websocket_peer *peer) {
   if (peer == NULL) return;
+  websocket_registry_remove(peer);
   if (peer->bridge.impl != NULL) {
     size_t events = 0u;
     /* Terminal may already have settled native I/O while its logical callback
@@ -261,6 +311,7 @@ int chttp_server_websocket_peer_flush(chttp_server_websocket_peer *peer) {
 
 void chttp_server_websocket_peer_transport_closed(chttp_server_websocket_peer *peer) {
   if (peer == NULL || peer->session == NULL) return;
+  websocket_registry_remove(peer);
   if (peer->bridge.impl == NULL) (void)cnet_websocket_transport_closed(peer->session);
 }
 
@@ -550,6 +601,7 @@ static void chttp_server_websocket_close_transport(chttp_server_connection *conn
 int chttp_server_websocket_progress(chttp_server_connection *connection) {
   chttp_server_websocket_peer *peer = &connection->websocket_peer;
   int status;
+  if (peer->abort_dispatched) return SALTS_OK;
   if (peer->bridge.impl == NULL && !peer->worker.retire) return SALTS_OK;
   status = chttp_server_websocket_worker_status(peer);
   if (status != SALTS_OK) return status;
@@ -607,6 +659,7 @@ int chttp_server_websocket_send_complete(chttp_server_connection *connection) {
   int status;
   if (connection == NULL || connection->websocket_peer.phase == CHTTP_SERVER_WEBSOCKET_NONE)
     return SALTS_EINVAL;
+  if (connection->websocket_peer.abort_dispatched) return SALTS_OK;
   if (connection->websocket_peer.dedicated) {
     status = chttp_server_websocket_bind(connection);
     if (status != SALTS_OK) return status;
@@ -657,6 +710,12 @@ static int chttp_server_websocket_apply(chttp_server_websocket_peer *peer,
   const bool opening = peer->dedicated && peer->phase == CHTTP_SERVER_WEBSOCKET_HANDSHAKE;
   int status;
   if (data == NULL && size != 0u) return SALTS_EINVAL;
+  /* This lock is the logical send-admission point. An already admitted
+   * owner operation may settle after abort, but later ones cannot start. */
+  sync_mutex_lock(&peer->server->mutex);
+  const bool sealed = !peer->registered || peer->abort_requested;
+  sync_mutex_unlock(&peer->server->mutex);
+  if (sealed) return SALTS_ESHUTDOWN;
   if (opening) {
     if (peer->opening_pending) return SALTS_EBUSY;
     if (size > peer->route->websocket_max_frame_bytes) return SALTS_EMSGSIZE;
@@ -766,14 +825,74 @@ int chttp_server_websocket_worker_bind(chttp_websocket *websocket, const chttp_s
   return SALTS_OK;
 }
 
-static chttp_server_owner_lane *chttp_server_websocket_command_owner(
-    chttp_server_impl *server, const chttp_server_websocket_session *session) {
-  size_t index;
-  if (server == NULL || session == NULL || session->connection_slot == 0u)
-    return NULL;
-  index = (size_t)session->connection_slot - 1u;
-  if (index >= server->config.network.connection_capacity) return NULL;
-  return server->connections[index].owner;
+/* Called under the producer lock, including the post-copy check. */
+static int websocket_command_admission_locked(chttp_server_impl *server,
+    const chttp_server_websocket_session *session, chttp_server_owner_lane **owner) {
+  if (!server->stats.running || server->stats.stopping || server->worker_done)
+    return SALTS_ESHUTDOWN;
+  chttp_server_websocket_peer *peer = websocket_registry_find_locked(server, session);
+  if (!peer) return SALTS_ENOENT;
+  if (peer->abort_requested) return SALTS_ESHUTDOWN;
+  if (owner) *owner = server->connections[session->connection_slot - 1u].owner;
+  return SALTS_OK;
+}
+
+int chttp_server_websocket_abort(const chttp_server_websocket_session *session) {
+  if (!session || !session->impl || !session->connection_slot ||
+      !session->connection_generation || session->stream_id < 0) return SALTS_EINVAL;
+  chttp_server_impl *server = session->impl;
+  sync_mutex_lock(&server->mutex);
+  if (!server->stats.running || server->stats.stopping || server->worker_done) {
+    sync_mutex_unlock(&server->mutex);
+    return SALTS_ESHUTDOWN;
+  }
+  chttp_server_websocket_peer *peer = websocket_registry_find_locked(server, session);
+  if (!peer || peer->abort_requested) {
+    const int status = peer ? SALTS_EALREADY : SALTS_ENOENT;
+    sync_mutex_unlock(&server->mutex);
+    return status;
+  }
+  chttp_server_owner_lane *owner = server->connections[session->connection_slot - 1u].owner;
+  peer->abort_requested = true;
+  peer->abort_queued = true;
+  peer->abort_previous = owner->websocket_abort_tail;
+  if (owner->websocket_abort_tail) owner->websocket_abort_tail->abort_next = peer;
+  else owner->websocket_abort_head = peer;
+  owner->websocket_abort_tail = peer;
+  (void)chttp_server_owner_wake_locked(owner);
+  sync_mutex_unlock(&server->mutex);
+  return SALTS_OK;
+}
+
+/* Only the owning lane consumes its intrusive terminal list. Removing the
+ * intent does not reopen admission. Actual protocol callbacks and native
+ * cancellation run outside the producer mutex. */
+static int websocket_abort_progress(chttp_server_impl *server, chttp_server_owner_lane *owner) {
+  for (;;) {
+    sync_mutex_lock(&server->mutex);
+    chttp_server_websocket_peer *peer = owner->websocket_abort_head;
+    if (!peer) {
+      sync_mutex_unlock(&server->mutex);
+      return SALTS_OK;
+    }
+    websocket_abort_unlink_locked(owner, peer);
+    peer->abort_dispatched = true;
+    chttp_server_connection *connection = &server->connections[peer->server_slot - 1u];
+    const int32_t stream_id = peer->stream_id;
+    sync_mutex_unlock(&server->mutex);
+
+    int status;
+    if (stream_id) {
+      status = chttp_h2_server_websocket_abort(connection->h2, stream_id);
+    } else {
+      /* This is cancellation, not graceful flush. Leave retained native
+       * backing storage owned by its existing terminal callback. */
+      connection->close_after_write = true;
+      connection->pending_action = CHTTP_SERVER_PENDING_NONE;
+      status = cnet_close(chttp_server_connection_network(connection), connection->handle);
+    }
+    if (status != SALTS_OK && status != SALTS_EALREADY) return status;
+  }
 }
 
 static int chttp_server_websocket_command_submit(
@@ -795,9 +914,6 @@ static int chttp_server_websocket_command_submit(
     return SALTS_EINVAL;
   server = (chttp_server_impl *)session->impl;
   profile = server->websocket_profile;
-  owner = chttp_server_websocket_command_owner(server, session);
-  if (owner == NULL || owner->server != server)
-    return SALTS_EINVAL;
   if (size > server->config.network.max_send_bytes) return SALTS_EMSGSIZE;
   if ((kind == CHTTP_SERVER_WEBSOCKET_COMMAND_PING ||
        kind == CHTTP_SERVER_WEBSOCKET_COMMAND_PONG) &&
@@ -810,9 +926,9 @@ static int chttp_server_websocket_command_submit(
    * same hard slot bound. Keep the claim until the last use of server/profile
    * so destroy cannot overtake a producer copying outside the lifecycle lock. */
   sync_mutex_lock(&server->mutex);
-  if (!server->stats.running || server->stats.stopping || server->worker_done)
-    status = SALTS_ESHUTDOWN;
-  else if (owner->websocket_command_claims >= server->config.network.command_capacity -
+  status = websocket_command_admission_locked(server, session, &owner);
+  if (status == SALTS_OK &&
+      owner->websocket_command_claims >= server->config.network.command_capacity -
                owner->websocket_command_count - owner->websocket_pending_count)
     status = SALTS_ENOBUFS;
   if (status != SALTS_OK) {
@@ -833,9 +949,8 @@ static int chttp_server_websocket_command_submit(
         &profile->copy_ns, hrtime() - copy_started);
   if (profile != NULL) enqueue_started = hrtime();
   sync_mutex_lock(&server->mutex);
-  if (status == SALTS_OK &&
-      (!server->stats.running || server->stats.stopping || server->worker_done))
-    status = SALTS_ESHUTDOWN;
+  if (status == SALTS_OK)
+    status = websocket_command_admission_locked(server, session, NULL);
   if (status != SALTS_OK) {
     sync_mutex_unlock(&server->mutex);
     if (profile != NULL) {
@@ -933,6 +1048,8 @@ int chttp_server_websocket_commands_progress(
   if (server == NULL || owner == NULL || owner->server != server ||
       owner->websocket_commands == NULL || owner->websocket_pending == NULL)
     return SALTS_EINVAL;
+  const int abort_status = websocket_abort_progress(server, owner);
+  if (abort_status != SALTS_OK) return abort_status;
   /* Snapshot at most command_capacity entries. New publications wait for the
    * next pass, after all older retrying commands. No payload copy, allocation,
    * transport call or callback occurs under the producer lock. */
@@ -972,8 +1089,14 @@ int chttp_server_websocket_commands_progress(
       peer = NULL;
     if (peer == NULL) {
       status = SALTS_ENOENT;
+    } else if (peer->abort_dispatched) {
+      status = SALTS_ECANCELED;
     } else if (peer->commands_blocked) {
-      status = SALTS_EBUSY;
+      /* An abort accepted during this pass must cancel blocked records too. */
+      sync_mutex_lock(&server->mutex);
+      const bool sealed = peer->abort_requested;
+      sync_mutex_unlock(&server->mutex);
+      status = sealed ? SALTS_ECANCELED : SALTS_EBUSY;
     } else {
       const bool profile_h1 =
           command->profile != NULL && command->session.stream_id == 0 &&

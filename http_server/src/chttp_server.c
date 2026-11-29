@@ -1258,6 +1258,7 @@ static void chttp_server_on_send(void *user, cnet_connection handle, size_t size
   if (resume_retained)
     chttp_server_response_builder_release_retained_body(
         &connection->request_state.response_builder);
+  if (connection->websocket_peer.abort_dispatched) return;
   if (connection->websocket_peer.phase != CHTTP_SERVER_WEBSOCKET_NONE) {
     if (!connection->websocket_peer.dedicated)
       chttp_server_websocket_profile_send_complete(connection);

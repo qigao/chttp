@@ -316,6 +316,7 @@ struct chttp_server_connection {
   chttp_server_deferred_target deferred_target;
   chttp_h2_server_connection *h2;
   chttp_server_websocket_peer websocket_peer;
+  chttp_server_websocket_peer *websocket_registry; /* server mutex */
   unsigned char *websocket_upgrade_input;
   size_t websocket_upgrade_input_capacity;
   size_t websocket_upgrade_input_size;
@@ -358,6 +359,7 @@ struct chttp_server_owner_lane {
   sync_thread_t thread;
   chttp_server_websocket_command *websocket_commands;
   chttp_server_websocket_command *websocket_pending;
+  chttp_server_websocket_peer *websocket_abort_head, *websocket_abort_tail;
   cflow_io_file_runtime file_runtime;
   chttp_file_transfer **file_transfers;
   cnet_handoff handoff;

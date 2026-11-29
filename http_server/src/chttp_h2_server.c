@@ -444,6 +444,16 @@ chttp_server_websocket_peer *chttp_h2_server_websocket_peer_find(chttp_h2_server
   return &stream->websocket_peer;
 }
 
+int chttp_h2_server_websocket_abort(chttp_h2_server_connection *h2, int32_t stream_id) {
+  if (!chttp_h2_server_websocket_peer_find(h2, stream_id)) return SALTS_ENOENT;
+  /* submit_rst_stream synchronously detaches the body source and closes
+   * this stream; never dereference the peer after it returns. */
+  if (chttp_h2_proto_submit_rst_stream(h2->protocol, stream_id, CHTTP_H2_ERR_CANCEL) != 0)
+    return SALTS_EPROTO;
+  const int status = chttp_server_send_pending(h2->connection);
+  return status == SALTS_EBUSY || status == SALTS_ENOBUFS ? SALTS_OK : status;
+}
+
 static chttp_h2_server_stream *chttp_h2_server_stream_acquire(chttp_h2_server_connection *h2,
                                                               int32_t stream_id) {
   size_t index;
