@@ -9,7 +9,7 @@ env:
   SALTS_BASE_VERSION: ${{ inputs.salts_base_version || '0.1.11' }}
   CMETA_REF: ${{ inputs.cmeta_ref || 'abf6b803f1377c6e0354d75ef471ea3ce566a1e0' }}
   CMETA_VERSION: ${{ inputs.cmeta_version || '0.1.12' }}
-  SALTS_CNET_VERSION: ${{ inputs.salts_cnet_version || '0.1.24' }}
+  SALTS_CNET_VERSION: ${{ inputs.salts_cnet_version || '0.1.25' }}
   SALTS_UTILS_VERSION: ${{ inputs.salts_utils_version || '0.1.11' }}
 jobs:
   prepare:
