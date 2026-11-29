@@ -40,8 +40,10 @@ packages = [('salts-cnet', 'SALTS_CNET', 'SaltsCNet'),
             ('salts-utils', 'SALTS_UTILS', 'SaltsUtils')]
 if args.package:
     packages = [package for package in packages if package[0] == args.package]
-cnet_profiles = {'windows-llvm-mingw-x64':'windows-x64', 'linux-clang-x64':'linux-x64',
-                 'linux-clang-x64-tsan':'linux-x64-tsan', 'macos-clang-arm64':'macos-arm64'}
+cnet_profiles = {'windows-llvm-mingw-x64':'windows-x64', 'windows-llvm-mingw-arm64':'windows-arm64',
+                 'linux-clang-x64':'linux-x64', 'linux-clang-arm64':'linux-arm64',
+                 'macos-clang-arm64':'macos-arm64', 'android-x64':'android-x64',
+                 'android-arm64':'android-arm64'}
 
 
 def read(path):
@@ -74,10 +76,9 @@ def sdk_entry(repo, manifest, platform):
     if len(matches) != 1:
         raise ValueError(repo + ' must publish exactly one SDK for ' + platform)
     sdk = matches[0]
-    entry = {'file': sdk['asset'], 'sha256': sdk['sha256']}
-    if repo == 'salts-utils':
-        entry['size'] = sdk['sizeBytes']
-    return entry
+    return {'file': sdk['file'] if repo == 'salts-cnet' else sdk['asset'],
+            'sha256': sdk['sha256'], 'size': sdk['sizeBytes'],
+            'embedded': sdk['sdk_manifest']}
 
 
 if args.phase == 'prepare':
@@ -103,19 +104,38 @@ if args.phase == 'prepare':
         metadata = asset(release, f'{repo}-{version}-manifest.json')
         manifest = read(acquire(metadata))
         if (manifest['schema'] != 1 or manifest['version'] != version
-                or manifest['repository'] != 'qigao/' + repo
-                or manifest['cmake_package'] != package):
+                or manifest['repository'] != 'qigao/' + repo):
             raise ValueError('Unqualified release manifest')
+        if repo == 'salts-utils' and manifest['cmake_package'] != package:
+            raise ValueError('Utils CMake package mismatch')
         tag = github(repo, f'git/ref/tags/v{version}')['object']
         if tag['type'] != 'commit' or tag['sha'] != manifest['commit']:
             raise ValueError('Manifest commit disagrees with release tag')
-        producer = github(repo, f"actions/runs/{manifest['producer_run']}")
-        if producer['conclusion'] != 'success' or producer['html_url'] != manifest['producer_url']:
-            raise ValueError('Release producer did not qualify')
-        sources = {manifest['commit'], *(sdk['sdk_manifest']['source'] for sdk in manifest['sdks'])}
-        for source in sources:
-            if github(repo, f'git/commits/{source}')['tree']['sha'] != manifest['tree']:
-                raise ValueError('Release and SDK source trees differ')
+        if repo == 'salts-cnet':
+            run_id = str(manifest['ci']['runId'])
+            attempt = str(manifest['ci']['runAttempt'])
+            if (manifest['tag'] != f'v{version}'
+                    or not re.fullmatch(r'[1-9][0-9]*', run_id)
+                    or not re.fullmatch(r'[1-9][0-9]*', attempt)
+                    or manifest['base_version'] != upstream['SALTS_BASE_VERSION']
+                    or manifest['cache_version'] != upstream['VCPKG_CACHE_VERSION']):
+                raise ValueError('CNet release identity/composition mismatch')
+            producer = github(repo, f'actions/runs/{run_id}/attempts/{attempt}')
+            if (str(producer['id']) != run_id or str(producer['run_attempt']) != attempt
+                    or producer['head_sha'] != manifest['commit']
+                    or producer['conclusion'] != 'success'):
+                raise ValueError('CNet producer attempt did not qualify')
+            if any(sdk['sdk_manifest']['source'] != manifest['commit'] for sdk in manifest['sdks']):
+                raise ValueError('CNet SDK source differs from release')
+        else:
+            producer = github(repo, f"actions/runs/{manifest['producer_run']}")
+            if producer['conclusion'] != 'success' or producer['html_url'] != manifest['producer_url']:
+                raise ValueError('Release producer did not qualify')
+            sources = {manifest['commit'], producer['head_sha'],
+                       *(sdk['sdk_manifest']['source'] for sdk in manifest['sdks'])}
+            for source in sources:
+                if github(repo, f'git/commits/{source}')['tree']['sha'] != manifest['tree']:
+                    raise ValueError('Release and SDK source trees differ')
         if repo == 'salts-utils':
             required = {'SaltsBase': upstream['SALTS_BASE_VERSION'], 'CMeta': upstream['CMETA_VERSION'],
                         'cmetaCommit': upstream['CMETA_REF'], 'vcpkg-cache': upstream['VCPKG_CACHE_VERSION']}
@@ -128,12 +148,22 @@ if args.phase == 'prepare':
             raise ValueError('CNet dependency composition differs from selected SDK inputs')
         selected = []
         for profile in profiles:
-            platform = cnet_profiles.get(profile, profile) if key == 'SALTS_CNET' else profile
+            platform = cnet_profiles[profile] if key == 'SALTS_CNET' else profile
             sdk = sdk_entry(repo, manifest, platform)
+            if repo == 'salts-cnet':
+                row = next(row for row in matrix['include'] if row['sdk'] == profile)
+                compiler = ('llvm-mingw' if profile.startswith('windows-')
+                            else 'ndk' if profile.startswith('android-') else 'clang')
+                embedded = sdk['embedded']
+                expected = {'schema': 1, 'version': version, 'source': manifest['commit'],
+                            'profile': platform, 'triplet': row['triplet'],
+                            'compiler': compiler, 'native_tests': row['test']}
+                if (any(embedded[k] != v for k, v in expected.items())
+                        or sdk['file'] != f'salts-cnet-{version}-{platform}.tar'
+                        or sdk['size'] <= 0):
+                    raise ValueError('CNet SDK identity mismatch: ' + profile)
             value = asset(release, sdk['file'])
-            if value['digest'] != 'sha256:' + sdk['sha256']:
-                raise ValueError('SDK manifest/asset mismatch: ' + sdk['file'])
-            if repo == 'salts-utils' and value['size'] != sdk['size']:
+            if value['digest'] != 'sha256:' + sdk['sha256'] or value['size'] != sdk['size']:
                 raise ValueError('SDK manifest/asset mismatch: ' + sdk['file'])
             acquire(value)
             selected.append({'profile': profile, 'size': value['size']})
@@ -151,7 +181,7 @@ else:
         manifest = read(original)
         if manifest['version'] != upstream[key + '_VERSION']:
             raise ValueError('Prepared version disagrees with selected environment: ' + repo)
-        platform = cnet_profiles.get(args.profile, args.profile) if key == 'SALTS_CNET' else args.profile
+        platform = cnet_profiles[args.profile] if key == 'SALTS_CNET' else args.profile
         sdk = sdk_entry(repo, manifest, platform)
         selected = next(s for s in record['selected'] if s['profile'] == args.profile)
         archive = inputs / 'blobs' / sdk['sha256']
@@ -161,7 +191,7 @@ else:
         destination.mkdir(parents=True)
         with tarfile.open(archive) as source:
             source.extractall(destination, filter='data')
-        producer = manifest['producer_run']
+        producer = manifest['ci']['runId'] if repo == 'salts-cnet' else manifest['producer_run']
         receipt = {'version':manifest['version'],'source':manifest['commit'], 'sha256':sdk['sha256'],
                    'producer':producer, 'root':destination.as_posix(), 'profile':args.profile}
         write(destination / 'sdk-restore-receipt.json', receipt)

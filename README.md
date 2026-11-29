@@ -14,11 +14,11 @@ plugins and CFlow execution; SaltsUtils supplies DataBind, IDL and Jinja.
 
 | Release input | CMake package | SDK root | Responsibility |
 | --- | --- | --- | --- |
-| `SALTS_BASE_VERSION=0.1.8` | `SaltsBase` | `SALTS_BASE_ROOT` | Core, NativeIO, parsers, TinyTest |
-| `CMETA_VERSION=0.1.8` | `CMeta` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
-| `SALTS_CNET_VERSION=0.1.16` | `SaltsCNet` | `SALTS_CNET_ROOT` | CNet and Crypto |
-| `SALTS_UTILS_VERSION=0.1.6` | `SaltsUtils` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
-| `VCPKG_CACHE_VERSION=0.1.3` | preinstalled vcpkg profile | `VCPKG_INSTALLED_DIR` | Third-party packages and compiler contract |
+| `SALTS_BASE_VERSION=0.1.11` | `SaltsBase` | `SALTS_BASE_ROOT` | Core, NativeIO, parsers, TinyTest |
+| `CMETA_VERSION=0.1.11` | `CMeta` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
+| `SALTS_CNET_VERSION=0.1.22` | `SaltsCNet` | `SALTS_CNET_ROOT` | CNet and Crypto |
+| `SALTS_UTILS_VERSION=0.1.10` | `SaltsUtils` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
+| `VCPKG_CACHE_VERSION=0.1.9` | preinstalled vcpkg profile | `VCPKG_INSTALLED_DIR` | Third-party packages and compiler contract |
 
 Upstream versions and immutable refs come only from the repository `.env`,
 without the `v` prefix. SDK recovery reads that required file directly; inherited
@@ -36,13 +36,11 @@ with the SDK roots above. After changing an SDK, compiler or triplet,
 configure explicitly with `cmake --fresh --preset <user-preset>`; normal configure
 does not clear package caches or select another dependency source.
 
-SaltsUtils 0.1.6 declares CMeta 0.1.8 source SDKs from immutable ref
-`fc4427f0e3f23487c34f1f5d595f96e605ba0191`, built against Base 0.1.8.
+SaltsUtils 0.1.10 declares CMeta 0.1.11 source SDKs from immutable ref
+`d1df804d8ec929a9dc8d9db080a40e62baaffc9e`, built against Base 0.1.11.
 CI reuses that release's `build-cmeta-sdk.ps1` for target and Android host SDKs.
-The matching CMeta 0.1.8 published binary uses the same Base 0.1.8 composition and
-supports asynchronous IOCP FLUSH through a bounded backend work object.
 
-SaltsUtils 0.1.6 supplies IDL generation. `vendor/cjwt` implements JWT/JWE
+SaltsUtils 0.1.10 supplies IDL generation. `vendor/cjwt` implements JWT/JWE
 using the public Salts::Crypto key, signature and symmetric APIs. HTTP and S3
 digest helpers use the same target. CHttp does not compile, discover or link
 cryptographic backends directly.
@@ -183,9 +181,12 @@ graph, run native tests through CTest, and install/archive the SDK. Android
 uses a separately restored Linux host `salts-idlc` and its Base/CMeta runtime;
 cross-building and installation do not prove device execution.
 
-The checked-in matrix selects eight profiles: Windows MSVC and LLVM-MinGW x64,
-Linux GCC/Clang x64 plus Clang TSan, macOS ARM64, and Android ARM64/x64. Native
-profiles run formal CTest; Android profiles cross-build and install.
+The checked-in matrix selects seven profiles matching CNet 0.1.22: Windows
+LLVM-MinGW x64/ARM64, Linux Clang x64/ARM64, macOS ARM64, and Android x64/ARM64.
+Desktop profiles run formal CTest; Android profiles cross-build and install.
+The previous release also qualified MSVC, GCC and TSan SDKs; this release does
+not qualify those variants because corresponding CNet archives are not published.
+Local presets remain available for explicitly matched SDK sets.
 
 ## Build with Slate
 
