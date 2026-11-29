@@ -19,6 +19,7 @@
 typedef SOCKET chttp_h2_test_socket;
   #define CHTTP_H2_TEST_INVALID_SOCKET INVALID_SOCKET
 #else
+  #include <errno.h>
   #include <netinet/in.h>
   #include <sys/socket.h>
   #include <sys/select.h>
@@ -512,6 +513,27 @@ static void chttp_h2_pool_server_run(void *user) {
   }
 }
 
+/* Keep native transport errors distinct from HTTP/2 frame rejection. These
+ * diagnostics run only on failure in the existing real-socket test peer. */
+static int chttp_h2_test_report_receive_failure(const chttp_h2_test_server *server,
+                                                 const char *stage) {
+#if defined(_WIN32)
+  const int native_error = WSAGetLastError();
+#else
+  const int native_error = errno;
+#endif
+  fprintf(stderr, "H2 test peer %s: recv failed (native=%d, GOAWAY=%d, requests=%zu)\n",
+          stage, native_error, server->received_goaway, server->request_count);
+  return SALTS_EIO;
+}
+
+static int chttp_h2_test_report_protocol_failure(const chttp_h2_test_server *server,
+    const char *stage, int received, ptrdiff_t consumed) {
+  fprintf(stderr, "H2 test peer %s: parser consumed %td of %d bytes (GOAWAY=%d, requests=%zu)\n",
+          stage, consumed, received, server->received_goaway, server->request_count);
+  return SALTS_EPROTO;
+}
+
 static void chttp_h2_test_serve_one(chttp_h2_test_server *server, size_t target_request_count,
                                     int wait_for_peer_close) {
   chttp_h2_proto_callbacks callbacks = {0};
@@ -538,9 +560,14 @@ static void chttp_h2_test_serve_one(chttp_h2_test_server *server, size_t target_
           server->request_count == 1u)) && (server->received_body_bytes < 3u ||
           !chttp_h2_proto_settings_acked(server->protocol))))) {
     const int received = recv(accepted, (char *)input, (int)sizeof(input), 0);
-    if (received <= 0 ||
-        chttp_h2_proto_recv(server->protocol, input, (size_t)received) != received) {
-      server->status = SALTS_EPROTO;
+    if (received <= 0) {
+      server->status = received == 0 ? SALTS_EPROTO :
+          chttp_h2_test_report_receive_failure(server, "request");
+      break;
+    }
+    const ptrdiff_t consumed = chttp_h2_proto_recv(server->protocol, input, (size_t)received);
+    if (consumed != received) {
+      server->status = chttp_h2_test_report_protocol_failure(server, "request", received, consumed);
       break;
     }
     chttp_h2_test_flush(server, accepted);
@@ -554,15 +581,17 @@ static void chttp_h2_test_serve_one(chttp_h2_test_server *server, size_t target_
     const int received = recv(accepted, (char *)input, (int)sizeof(input), 0);
     if (received == 0) break;
     if (received < 0) {
-      server->status = SALTS_EPROTO;
+      server->status = chttp_h2_test_report_receive_failure(server, "peer-close");
       break;
     }
-    if (server->parse_until_close &&
-        chttp_h2_proto_recv(server->protocol, input, (size_t)received) != received) {
-      server->status = SALTS_EPROTO;
-      break;
+    if (server->parse_until_close) {
+      const ptrdiff_t consumed = chttp_h2_proto_recv(server->protocol, input, (size_t)received);
+      if (consumed != received) {
+        server->status = chttp_h2_test_report_protocol_failure(server, "peer-close", received, consumed);
+        break;
+      }
+      chttp_h2_test_flush(server, accepted);
     }
-    if (server->parse_until_close) chttp_h2_test_flush(server, accepted);
   }
   chttp_h2_proto_destroy(server->protocol);
   server->protocol = NULL;
