@@ -36,6 +36,7 @@ typedef struct chttp_websocket_test_server_session_probe {
   chttp_server_websocket_session session;
   atomic_int captured;
   atomic_int peer_present;
+  atomic_int abort_result;
 } chttp_websocket_test_server_session_probe;
 
 typedef struct chttp_websocket_test_jwt_probe {
@@ -256,6 +257,26 @@ static void chttp_websocket_test_capture_event(void *user, chttp_websocket *webs
   (void)user;
   (void)websocket;
   (void)event;
+}
+
+/* Fill the copied command queue inside its real Owner callback. The
+ * consumer cannot run until the callback returns. */
+static void chttp_websocket_test_abort_event(void *user, chttp_websocket *websocket,
+                                               const chttp_websocket_event *event) {
+  chttp_websocket_test_server_session_probe *probe = user;
+  int status = SALTS_OK;
+  if (event->kind != CHTTP_WEBSOCKET_EVENT_MESSAGE) return;
+  for (size_t i = 0; i < 8u && status == SALTS_OK; ++i)
+    status = chttp_server_websocket_send_text(&probe->session, "queued", 6u);
+  if (status == SALTS_OK &&
+      (chttp_server_websocket_send_text(&probe->session, "full", 4u) != SALTS_ENOBUFS ||
+       chttp_server_websocket_abort(&probe->session) != SALTS_OK ||
+       chttp_server_websocket_abort(&probe->session) != SALTS_EALREADY ||
+       chttp_server_websocket_send_text(&probe->session, "late", 4u) != SALTS_ESHUTDOWN ||
+       chttp_websocket_send_text(websocket, "late", 4u) != SALTS_ESHUTDOWN))
+    status = SALTS_EPROTO;
+  atomic_store_explicit(&probe->abort_result, status == SALTS_OK ? 1 : status,
+                        memory_order_release);
 }
 
 static int chttp_websocket_test_empty_source(void *user, void *buffer, size_t capacity,
@@ -807,14 +828,14 @@ spec("CHTTP WebSocket client/server") {
     chttp_jwt_token_destroy(token);
   }
 
-  it("uses server-global generation checks for copied WebSocket sends") {
+  it("checks generations and aborts H1 despite a full copied command queue") {
     chttp_websocket_test_server_session_probe probe;
     chttp_server server = {0};
     chttp_server_config server_config = chttp_websocket_test_server_config();
     chttp_server_websocket_options route = {.size = sizeof(route),
                                             .path = "/async",
                                             .on_open = chttp_websocket_test_capture_open,
-                                            .on_event = chttp_websocket_test_capture_event,
+                                            .on_event = chttp_websocket_test_abort_event,
                                             .user = &probe};
     chttp_websocket_client client = {0};
     chttp_websocket_client_config client_config = chttp_websocket_test_client_config();
@@ -827,9 +848,11 @@ spec("CHTTP WebSocket client/server") {
 
     /* Force reconnect to reuse the same server-global connection record. */
     server_config.network.connection_capacity = 1u;
+    server_config.network.command_capacity = 8u;
     memset(&probe, 0, sizeof(probe));
     atomic_init(&probe.captured, 0);
     atomic_init(&probe.peer_present, 0);
+    atomic_init(&probe.abort_result, 0);
     check_equal(chttp_server_init(&server, &server_config), SALTS_OK);
     check_equal(chttp_server_websocket_with(&server, &route), SALTS_OK);
     check_equal(chttp_server_start(&server), SALTS_OK);
@@ -870,22 +893,21 @@ spec("CHTTP WebSocket client/server") {
     check_equal(atomic_load_explicit(&probe.captured, memory_order_acquire), 1);
     check_equal(probe.session.connection_slot, stale.connection_slot);
     check_not_equal(probe.session.connection_generation, stale.connection_generation);
-    /*
-     * Submission only promises bounded queue admission. The owner validates the
-     * captured generation when it drains the command; a stale command must be
-     * discarded rather than delivered to the connection that reused this slot.
-     */
-    check_equal(chttp_server_websocket_send_text(&stale, "stale", 5u), SALTS_OK);
+    /* Stale identities are rejected before copying or sealing a new peer. */
+    check_equal(chttp_server_websocket_send_text(&stale, "stale", 5u), SALTS_ENOENT);
+    check_equal(chttp_server_websocket_abort(&stale), SALTS_ENOENT);
     check_equal(chttp_server_websocket_send_text(&probe.session, "fresh", 5u), SALTS_OK);
     check_equal(chttp_websocket_client_receive(&client, CHTTP_WEBSOCKET_TEST_TIMEOUT_MS, &event),
                 SALTS_OK);
     check_equal(event.kind, CHTTP_WEBSOCKET_EVENT_MESSAGE);
     check_equal(event.size, 5u);
     check_equal(memcmp(event.data, "fresh", 5u), 0);
-    check_equal(chttp_server_websocket_close(&probe.session, 1000u, NULL, 0u), SALTS_OK);
-    check_equal(chttp_websocket_client_receive(&client, CHTTP_WEBSOCKET_TEST_TIMEOUT_MS, &event),
-                SALTS_OK);
-    check_equal(event.kind, CHTTP_WEBSOCKET_EVENT_CLOSE);
+    check_equal(chttp_websocket_client_send_text(&client, "abort", 5u,
+                                               CHTTP_WEBSOCKET_TEST_TIMEOUT_MS), SALTS_OK);
+    check_true(chttp_websocket_test_wait_retired_connection(
+        &server, 2u, CHTTP_WEBSOCKET_TEST_TIMEOUT_MS));
+    check_equal(atomic_load_explicit(&probe.abort_result, memory_order_acquire), 1);
+    check_equal(chttp_server_websocket_abort(&probe.session), SALTS_ENOENT);
     check_equal(chttp_websocket_client_destroy(&client, CHTTP_WEBSOCKET_TEST_TIMEOUT_MS), SALTS_OK);
     check_equal(chttp_server_stop(&server, CHTTP_WEBSOCKET_TEST_TIMEOUT_MS), SALTS_OK);
     check_equal(chttp_server_destroy(&server), SALTS_OK);

@@ -43,6 +43,8 @@ typedef struct chttp_h2_proto_stream_s {
   int32_t recv_window;
   int closed;
   int local_reset;
+  int reset_pending;
+  uint32_t reset_error;
   int end_stream_sent;
   int remote_end_stream;
   void *user_data;
@@ -171,7 +173,7 @@ static chttp_h2_proto_stream *proto_new_stream(chttp_h2_proto *p, int32_t id, vo
   chttp_h2_proto_stream *s;
   size_t index;
   for (index = 0u; index < p->stream_count; ++index) {
-    if (p->streams[index].closed) {
+    if (p->streams[index].closed && !p->streams[index].reset_pending) {
       chttp_h2_hpack_buffer_destroy(&p->streams[index].trailers);
       s = &p->streams[index];
       goto initialize;
@@ -210,7 +212,7 @@ static size_t proto_active_streams(const chttp_h2_proto *p) {
   size_t active = 0u;
   size_t index;
   for (index = 0u; index < p->stream_count; ++index) {
-    if (!p->streams[index].closed) ++active;
+    if (!p->streams[index].closed || p->streams[index].reset_pending) ++active;
   }
   return active;
 }
@@ -635,55 +637,65 @@ int chttp_h2_proto_submit_window_update(chttp_h2_proto *p, int32_t stream_id, ui
   if (chttp_h2_frame_window_update_encode(payload, sizeof(payload), &plen, increment) != 0) {
     return -1;
   }
+  if (p->out.size > p->config.output_buffer_bytes - 13u) return -1;
   /* A WINDOW_UPDATE restores receive credit; the configured target window
    * stays fixed so consumption thresholds do not grow after every update. */
   if (stream_id == 0) {
     if (p->conn_recv_window > CHTTP_H2_MAX_WINDOW - (int32_t)increment) {
       return -1;
     }
-    p->conn_recv_window += (int32_t)increment;
   } else {
     chttp_h2_proto_stream *s = proto_find(p, stream_id);
     if (!s || s->closed) return -1;
     if (s->recv_window > CHTTP_H2_MAX_WINDOW - (int32_t)increment) return -1;
-    s->recv_window += (int32_t)increment;
   }
-  return out_frame(p, CHTTP_H2_FRAME_WINDOW_UPDATE, 0, stream_id, payload, plen);
+  if (out_frame(p, CHTTP_H2_FRAME_WINDOW_UPDATE, 0, stream_id, payload, plen) != 0)
+    return -1;
+  if (stream_id == 0) p->conn_recv_window += (int32_t)increment;
+  else proto_find(p, stream_id)->recv_window += (int32_t)increment;
+  return 0;
+}
+
+/* A reset intent occupies its existing stream slot until its wire frame is
+ * committed. Ordinary encoded-output saturation cannot reject a valid reset. */
+static int proto_emit_reset(chttp_h2_proto *p, chttp_h2_proto_stream *s) {
+  uint8_t payload[4];
+  size_t plen = 0;
+  if (!s->reset_pending) return 0;
+  if (p->out.size > p->config.output_buffer_bytes - 13u) return 0;
+  if (chttp_h2_frame_rst_encode(payload, sizeof(payload), &plen, s->reset_error) != 0 ||
+      out_frame(p, CHTTP_H2_FRAME_RST_STREAM, 0, s->id, payload, plen) != 0)
+    return -1;
+  s->reset_pending = 0;
+  return 0;
 }
 
 int chttp_h2_proto_submit_rst_stream(chttp_h2_proto *p, int32_t stream_id, uint32_t error_code) {
   chttp_h2_proto_stream *s;
-  if (!p || stream_id <= 0) return -1;
-  if (proto_ensure_preface(p) != 0) {
-    return -1;
-  }
-  uint8_t payload[4];
-  size_t plen = 0;
+  if (!p || stream_id <= 0 || proto_ensure_preface(p) != 0) return -1;
   s = proto_find(p, stream_id);
   if (!s || s->closed) return -1;
-  if (chttp_h2_frame_rst_encode(payload, sizeof(payload), &plen, error_code) != 0) {
+  s->reset_pending = 1;
+  s->reset_error = error_code;
+  if (proto_emit_reset(p, s) != 0) {
+    s->reset_pending = 0;
     return -1;
   }
-  if (out_frame(p, CHTTP_H2_FRAME_RST_STREAM, 0, stream_id, payload, plen) != 0) {
-    return -1;
+  s->closed = 1;
+  s->local_reset = 1;
+  proto_local_reset_record(p, stream_id);
+  s->body = NULL;
+  s->body_len = s->body_off = 0;
+  s->source = NULL;
+  s->source_ud = NULL;
+  if (s->trailers_pending) {
+    s->trailers_pending = 0;
+    chttp_h2_hpack_buffer_destroy(&s->trailers);
   }
-  if (!s->closed) {
-    s->closed = 1;
-    s->local_reset = 1;
-    proto_local_reset_record(p, stream_id);
-    s->body = NULL;
-    s->body_len = s->body_off = 0;
-    if (s->trailers_pending) {
-      s->trailers_pending = 0;
-      chttp_h2_hpack_buffer_destroy(&s->trailers);
-    }
-    /* Local RST converges the stream immediately (nghttp2 fires
-     * on_stream_close when the RST frame is flushed; the session layer relies
-     * on the synchronous callback for accounting). */
-    if (p->cbs.on_stream_close) {
-      p->cbs.on_stream_close(p->cbs.user_data, stream_id, error_code);
-    }
-  }
+  /* Application ownership ends synchronously, even when the reset frame
+   * must wait for encoded-output capacity. */
+  if (p->cbs.on_stream_close)
+    p->cbs.on_stream_close(p->cbs.user_data, stream_id, error_code);
   return 0;
 }
 
@@ -1192,6 +1204,18 @@ ptrdiff_t chttp_h2_proto_send(chttp_h2_proto *p, const uint8_t **out) {
   if (proto_ensure_preface(p) != 0) {
     return -1;
   }
+  for (i = 0; i < p->stream_count; ++i) {
+    if (proto_emit_reset(p, &p->streams[i]) != 0) return -1;
+    if (p->streams[i].reset_pending) goto output;
+  }
+  /* Connection credit returned by stream retirement is independent of
+   * ordinary encoded-output capacity. Restore credit only on serialization. */
+  if (p->conn_consumed > 0 && p->conn_consumed >= p->conn_local_window / 2) {
+    if (p->out.size > p->config.output_buffer_bytes - 13u) goto output;
+    if (chttp_h2_proto_submit_window_update(p, 0, (uint32_t)p->conn_consumed) != 0)
+      return -1;
+    p->conn_consumed = 0;
+  }
   /* Emit pending DATA frames gated by flow-control windows (skipped once the
    * session failed: only the GOAWAY/control frames remain). */
   if (!p->failed) {
@@ -1199,6 +1223,7 @@ ptrdiff_t chttp_h2_proto_send(chttp_h2_proto *p, const uint8_t **out) {
       proto_emit_data(p, &p->streams[i]);
     }
   }
+output:
   n = p->out.size;
   *out = p->out.data;
   p->out.size = 0; /* consumed; buffer data stays valid until the next call */
@@ -1206,8 +1231,12 @@ ptrdiff_t chttp_h2_proto_send(chttp_h2_proto *p, const uint8_t **out) {
 }
 
 int chttp_h2_proto_want_write(chttp_h2_proto *p) {
-  return p && ((p->mode == CHTTP_H2_PROTO_CLIENT && !p->client_preface_done) ||
-               p->out.size > 0 || proto_any_pending_body(p));
+  if (!p) return 0;
+  for (size_t i = 0; i < p->stream_count; ++i)
+    if (p->streams[i].reset_pending) return 1;
+  return (p->mode == CHTTP_H2_PROTO_CLIENT && !p->client_preface_done) ||
+         p->out.size > 0 || proto_any_pending_body(p) ||
+         (p->conn_consumed > 0 && p->conn_consumed >= p->conn_local_window / 2);
 }
 
 int chttp_h2_proto_want_read(chttp_h2_proto *p) {
@@ -1484,6 +1513,7 @@ static void proto_dispatch(chttp_h2_proto *p, const uint8_t *payload,
                                    ((uint32_t)payload[2] << 8) | (uint32_t)payload[3]);
       }
     }
+    s->reset_pending = 0;
     s->local_reset = 0;
     proto_local_reset_forget(p, (int32_t)hdr->stream_id);
     if (p->cbs.on_rst_received) {
@@ -1808,11 +1838,10 @@ int chttp_h2_proto_consume_connection(chttp_h2_proto *p, size_t bytes) {
   /* Replenish only once half the advertised window has been consumed
    * (nghttp2 parity), keeping WINDOW_UPDATE traffic bounded. */
   if (p->conn_consumed > 0 && p->conn_consumed >= p->conn_local_window / 2) {
-    int32_t inc = p->conn_consumed;
-    p->conn_consumed = 0;
-    if (chttp_h2_proto_submit_window_update(p, 0, (uint32_t)inc) != 0) {
+    if (p->out.size > p->config.output_buffer_bytes - 13u) return 0;
+    if (chttp_h2_proto_submit_window_update(p, 0, (uint32_t)p->conn_consumed) != 0)
       return -1;
-    }
+    p->conn_consumed = 0;
   }
   return 0;
 }

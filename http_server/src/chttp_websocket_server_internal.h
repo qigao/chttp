@@ -72,6 +72,7 @@ int chttp_server_websocket_peer_init(chttp_server_websocket_peer *peer, chttp_se
                                      uint32_t server_slot, uint32_t server_generation,
                                      int32_t stream_id,
                                      chttp_server_websocket_write_fn write, void *transport);
+void chttp_server_websocket_peer_retire(chttp_server_websocket_peer *peer);
 void chttp_server_websocket_peer_reset(chttp_server_websocket_peer *peer);
 void chttp_server_websocket_peer_open(chttp_server_websocket_peer *peer);
 int chttp_server_websocket_peer_feed(chttp_server_websocket_peer *peer, const void *data,

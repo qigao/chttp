@@ -1267,6 +1267,7 @@ static int chttp_h2_server_stream_close(void *user, int32_t stream_id, uint32_t 
   chttp_h2_server_stream *stream = chttp_h2_server_stream_find(h2, stream_id);
   uint_fast64_t token;
   if (stream == NULL) return 0;
+  chttp_server_websocket_peer_retire(&stream->websocket_peer);
   const size_t credit = stream->worker_body_buffered + stream->worker_body_credit + stream->worker_ws_buffered + stream->worker_ws_credit;
   stream->worker_body_buffered = 0u; stream->worker_body_credit = 0u;
   stream->worker_ws_buffered = 0u; stream->worker_ws_credit = 0u;

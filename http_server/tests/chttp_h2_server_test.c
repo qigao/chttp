@@ -182,6 +182,42 @@ static void chttp_h2_websocket_event(void *user, chttp_websocket *websocket,
   (void)chttp_websocket_send_text(websocket, event->data, event->size);
 }
 
+typedef struct chttp_h2_websocket_abort_probe {
+  size_t command_capacity;
+  atomic_int result;
+} chttp_h2_websocket_abort_probe;
+
+static int chttp_h2_websocket_abort_open(void *user, chttp_websocket *websocket,
+    const chttp_server_request_view *request, chttp_server_response *response) {
+  (void)user;
+  (void)websocket;
+  (void)response;
+  return request->http_major == 2u ? SALTS_OK : SALTS_EPROTO;
+}
+
+static void chttp_h2_websocket_abort_event(void *user, chttp_websocket *websocket,
+    const chttp_websocket_event *event) {
+  chttp_h2_websocket_abort_probe *probe = user;
+  chttp_server_websocket_session session;
+  int status;
+  if (event->kind != CHTTP_WEBSOCKET_EVENT_MESSAGE) return;
+  if (event->size != 2u || memcmp(event->data, "hi", 2u) != 0) {
+    (void)chttp_websocket_send_text(websocket, event->data, event->size);
+    return;
+  }
+  status = chttp_server_websocket_session_capture(websocket, &session);
+  for (size_t i = 0u; i < probe->command_capacity && status == SALTS_OK; ++i)
+    status = chttp_server_websocket_send_text(&session, "queued", 6u);
+  if (status == SALTS_OK &&
+      (chttp_server_websocket_send_text(&session, "full", 4u) != SALTS_ENOBUFS ||
+       chttp_server_websocket_abort(&session) != SALTS_OK ||
+       chttp_server_websocket_abort(&session) != SALTS_EALREADY ||
+       chttp_server_websocket_send_text(&session, "late", 4u) != SALTS_ESHUTDOWN))
+    status = SALTS_EPROTO;
+  atomic_store_explicit(&probe->result, status == SALTS_OK ? 1 : status,
+                        memory_order_release);
+}
+
 static int chttp_h2_stream_read(void *user, void *buffer, size_t capacity, size_t *out_size) {
   chttp_h2_stream_probe *probe = (chttp_h2_stream_probe *)user;
   size_t size;
@@ -2200,6 +2236,72 @@ spec("CHTTP background HTTP/2 server") {
     check_equal(chttp_server_stop(&server, CHTTP_H2_SERVER_TEST_TIMEOUT_MS), SALTS_OK);
     check_equal(chttp_server_destroy(&server), SALTS_OK);
   }
+
+  it("aborts a saturated H2 WebSocket without terminating its sibling stream") {
+    static const chttp_h2_hpack_header headers[] = {
+        {":method", sizeof(":method") - 1u, "CONNECT", sizeof("CONNECT") - 1u},
+        {":protocol", sizeof(":protocol") - 1u, "websocket", sizeof("websocket") - 1u},
+        {":scheme", sizeof(":scheme") - 1u, "http", sizeof("http") - 1u},
+        {":path", sizeof(":path") - 1u, "/ws/42", sizeof("/ws/42") - 1u},
+        {":authority", sizeof(":authority") - 1u, "localhost", sizeof("localhost") - 1u},
+        {"sec-websocket-version", sizeof("sec-websocket-version") - 1u, "13", 2u}};
+    static const uint8_t masked_text[] = {0x81u, 0x82u, 0x01u, 0x02u, 0x03u, 0x04u, 0x69u, 0x6bu};
+    static const uint8_t sibling_text[] = {0x81u, 0x82u, 0x01u, 0x02u, 0x03u, 0x04u, 0x6eu, 0x69u};
+    static const uint8_t sibling_echo[] = {0x81u, 0x02u, 'o', 'k'};
+    static const uint8_t masked_close[] = {0x88u, 0x82u, 0x01u, 0x02u, 0x03u, 0x04u, 0x02u, 0xeau};
+    chttp_server server = {0};
+    chttp_server_config config = chttp_h2_server_test_config();
+    chttp_h2_websocket_abort_probe probe = {.command_capacity = config.network.command_capacity};
+    chttp_h2_server_test_peer peer = {0};
+    chttp_h2_server_test_socket socket_value = CHTTP_H2_SERVER_TEST_INVALID_SOCKET;
+    int32_t first = 0, sibling = 0;
+    uint16_t port = 0u;
+    atomic_init(&probe.result, 0);
+    check_equal(chttp_server_init(&server, &config), SALTS_OK);
+    check_equal(chttp_server_websocket(&server, "/ws/:id", chttp_h2_websocket_abort_open,
+                                       chttp_h2_websocket_abort_event, &probe), SALTS_OK);
+    check_equal(chttp_server_start(&server), SALTS_OK);
+    check_equal(chttp_server_port(&server, &port), SALTS_OK);
+    check_equal(chttp_h2_server_test_socket_connect(port, &socket_value), SALTS_OK);
+    check_equal(chttp_h2_server_test_peer_init(&peer), SALTS_OK);
+    check_equal(chttp_h2_server_test_peer_send_once(&peer, socket_value), SALTS_OK);
+    check_equal(chttp_h2_server_test_peer_receive_once(&peer, socket_value), SALTS_OK);
+    check_equal(chttp_h2_server_test_peer_submit_tunnel(
+        &peer, headers, sizeof(headers) / sizeof(headers[0]), &first), SALTS_OK);
+    check_equal(chttp_h2_server_test_peer_submit_tunnel(
+        &peer, headers, sizeof(headers) / sizeof(headers[0]), &sibling), SALTS_OK);
+    check_equal(chttp_h2_server_test_peer_send(&peer, socket_value), SALTS_OK);
+    check_equal(chttp_h2_server_test_peer_receive(&peer, socket_value, 2u), SALTS_OK);
+    check_equal(peer.results[0].status, 200u);
+    check_equal(peer.results[1].status, 200u);
+
+    check_equal(chttp_h2_proto_submit_data(peer.protocol, first,
+        masked_text, sizeof(masked_text), 0), 0);
+    check_equal(chttp_h2_server_test_peer_pump(&peer, socket_value, 1u), SALTS_OK);
+    check_equal(atomic_load_explicit(&probe.result, memory_order_acquire), 1);
+    check(peer.results[0].closed);
+    check_equal(peer.results[0].error_code, CHTTP_H2_ERR_CANCEL);
+    check_equal(peer.results[0].body_size, 0u);
+    check(!peer.results[1].closed);
+
+    check_equal(chttp_h2_proto_submit_data(peer.protocol, sibling,
+        sibling_text, sizeof(sibling_text), 0), 0);
+    check_equal(chttp_h2_server_test_peer_send(&peer, socket_value), SALTS_OK);
+    for (size_t i = 0; peer.results[1].body_size < sizeof(sibling_echo) && i < 8u; ++i)
+      check_equal(chttp_h2_server_test_peer_receive_once(&peer, socket_value), SALTS_OK);
+    check_equal(peer.results[1].body_size, sizeof(sibling_echo));
+    check_equal(memcmp(peer.results[1].body, sibling_echo, sizeof(sibling_echo)), 0);
+    check_equal(chttp_h2_proto_submit_data(peer.protocol, sibling,
+        masked_close, sizeof(masked_close), 1), 0);
+    check_equal(chttp_h2_server_test_peer_pump(&peer, socket_value, 2u), SALTS_OK);
+    check_equal(peer.results[1].error_code, CHTTP_H2_ERR_NO_ERROR);
+    check_equal(peer.goaway_count, 0u);
+    chttp_h2_server_test_peer_destroy(&peer);
+    chttp_h2_server_test_socket_close(socket_value);
+    check_equal(chttp_server_stop(&server, CHTTP_H2_SERVER_TEST_TIMEOUT_MS), SALTS_OK);
+    check_equal(chttp_server_destroy(&server), SALTS_OK);
+  }
+
 
   it("authenticates RFC 8441 websocket before opening") {
     static const unsigned char key[] = "0123456789abcdef0123456789abcdef";

@@ -616,6 +616,54 @@ spec("CHTTP HTTP/2 protocol engine") {
     chttp_h2_proto_destroy(e.server);
   }
 
+  it("admits a reset while encoded output is full and retains its slot until serialization") {
+    const chttp_h2_proto_config config = {.stream_capacity = 1u,
+        .output_buffer_bytes = 17000u, .input_buffer_bytes = 64u * 1024u,
+        .header_block_bytes = 4096u, .max_header_list_bytes = 4096u,
+        .hpack_dynamic_table_bytes = 4096u, .max_hpack_string_bytes = 4096u,
+        .max_settings_count = 16u};
+    static const uint8_t opaque[8] = {0};
+    const uint8_t *wire = NULL;
+    e2e_t e;
+    chttp_h2_hpack_header headers[4];
+    int32_t stream = 0;
+    e2e_init_with_config(&e, &config);
+    check_not_null(e.client);
+    check_not_null(e.server);
+    e.defer_response = 1;
+    e2e_request_headers(headers, "GET", "/cancel");
+    check_equal(chttp_h2_proto_submit_request(e.client, headers, 4u, NULL, 0u, &stream), 0);
+    pump(&e);
+    check_equal(e.response_closes, 0);
+    /* Each PING is 9 + 8 bytes. Fill the ordinary encoded buffer exactly. */
+    for (size_t i = 0; i < 1000u; ++i)
+      check_equal(chttp_h2_proto_submit_ping(e.client, opaque), 0);
+    check_equal(chttp_h2_proto_submit_rst_stream(e.client, stream, CHTTP_H2_ERR_CANCEL), 0);
+    check_equal(e.response_closes, 1);
+    check_equal(e.last_close_error, CHTTP_H2_ERR_CANCEL);
+    check_equal(chttp_h2_proto_can_submit_request(e.client), 0);
+    check_equal(chttp_h2_proto_send(e.client, &wire), (ptrdiff_t)17000);
+    check_equal(chttp_h2_proto_recv(e.server, wire, 17000u), (ptrdiff_t)17000);
+    check(chttp_h2_proto_want_write(e.client));
+    check_equal(chttp_h2_proto_send(e.client, &wire), (ptrdiff_t)13);
+    check_equal(chttp_h2_proto_recv(e.server, wire, 13u), (ptrdiff_t)13);
+    check_equal(chttp_h2_proto_can_submit_request(e.client), 1);
+    check_equal(e.response_closes, 1);
+    pump(&e);
+    check_equal(e.client_recv_error, 0);
+    check_equal(e.server_recv_error, 0);
+    e.defer_response = 0;
+    e2e_request_headers(headers, "GET", "/replacement");
+    check_equal(chttp_h2_proto_submit_request(e.client, headers, 4u, NULL, 0u, &stream), 0);
+    pump(&e);
+    check_equal(e.response_closes, 2);
+    check_equal(e.last_close_error, CHTTP_H2_ERR_NO_ERROR);
+    check_equal(e.client_recv_error, 0);
+    check_equal(e.server_recv_error, 0);
+    chttp_h2_proto_destroy(e.client);
+    chttp_h2_proto_destroy(e.server);
+  }
+
   it("reuses an active stream slot while retaining bounded local-reset history") {
     const chttp_h2_proto_config config = {.stream_capacity = 1u,
                                           .output_buffer_bytes = 64u * 1024u,

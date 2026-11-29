@@ -190,7 +190,7 @@ static void websocket_abort_unlink_locked(chttp_server_owner_lane *owner,
   peer->abort_queued = false;
 }
 
-static void websocket_registry_remove(chttp_server_websocket_peer *peer) {
+void chttp_server_websocket_peer_retire(chttp_server_websocket_peer *peer) {
   if (!peer->registered) return;
   chttp_server_impl *server = peer->server;
   sync_mutex_lock(&server->mutex);
@@ -251,7 +251,7 @@ int chttp_server_websocket_peer_init(chttp_server_websocket_peer *peer, chttp_se
 
 void chttp_server_websocket_peer_reset(chttp_server_websocket_peer *peer) {
   if (peer == NULL) return;
-  websocket_registry_remove(peer);
+  chttp_server_websocket_peer_retire(peer);
   if (peer->bridge.impl != NULL) {
     size_t events = 0u;
     /* Terminal may already have settled native I/O while its logical callback
@@ -311,7 +311,7 @@ int chttp_server_websocket_peer_flush(chttp_server_websocket_peer *peer) {
 
 void chttp_server_websocket_peer_transport_closed(chttp_server_websocket_peer *peer) {
   if (peer == NULL || peer->session == NULL) return;
-  websocket_registry_remove(peer);
+  chttp_server_websocket_peer_retire(peer);
   if (peer->bridge.impl == NULL) (void)cnet_websocket_transport_closed(peer->session);
 }
 

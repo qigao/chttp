@@ -6,6 +6,7 @@
 #define chttp_server_websocket_profile_send_complete test_chttp_server_websocket_profile_send_complete
 #define chttp_server_websocket_profile_callback_send_begin test_chttp_server_websocket_profile_callback_send_begin
 #define chttp_server_websocket_peer_init test_chttp_server_websocket_peer_init
+#define chttp_server_websocket_peer_retire test_chttp_server_websocket_peer_retire
 #define chttp_server_websocket_peer_reset test_chttp_server_websocket_peer_reset
 #define chttp_server_websocket_peer_open test_chttp_server_websocket_peer_open
 #define chttp_server_websocket_peer_feed test_chttp_server_websocket_peer_feed
@@ -37,6 +38,7 @@
 #define chttp_server_websocket_send_ping test_chttp_server_websocket_send_ping
 #define chttp_server_websocket_send_pong test_chttp_server_websocket_send_pong
 #define chttp_server_websocket_close test_chttp_server_websocket_close
+#define chttp_server_websocket_abort test_chttp_server_websocket_abort
 #define chttp_server_websocket_commands_progress test_chttp_server_websocket_commands_progress
 
 #define chttp_active_callback_server test_active_callback_server
@@ -115,6 +117,12 @@ static void check_reserved_capacity(void) {
   /* Recursive admission also proves copying does not hold the server lock. */
   check_equal(chttp_server_websocket_send_text(&sessions[1], "", 0u), SALTS_ENOBUFS);
 }
+static void abort_during_copy(void) {
+  check_equal(impl->owner.websocket_command_claims, 1u);
+  check_equal(chttp_server_websocket_abort(&sessions[0]), SALTS_OK);
+  check_equal(chttp_server_websocket_abort(&sessions[0]), SALTS_EALREADY);
+}
+
 static void stop_during_copy(void) {
   sync_mutex_lock(&impl->mutex);
   impl->stats.running = 0;
@@ -220,6 +228,28 @@ spec("CHttp bounded WebSocket command scheduling") {
     const size_t before = allocation_attempts;
     check_equal(chttp_server_websocket_send_text(&sessions[1], "z", 1u), SALTS_ENOBUFS);
     check_equal(allocation_attempts, before);
+  }
+  it("seals a live peer independently of payload capacity and retires racing copies") {
+    for (size_t i = 0u; i < 7u; ++i)
+      check_equal(chttp_server_websocket_send_text(&sessions[0], "a", 1u), SALTS_OK);
+    on_allocate = abort_during_copy;
+    check_equal(chttp_server_websocket_send_text(&sessions[0], "b", 1u), SALTS_ESHUTDOWN);
+    check_equal(impl->owner.websocket_command_claims, 0u);
+    check_equal(atomic_load(&impl->buffer_bytes), 7u);
+    check_equal(chttp_server_websocket_send_text(&sessions[0], "late", 4u), SALTS_ESHUTDOWN);
+    check_equal(impl->owner.websocket_abort_head, &impl->connections[0].websocket_peer);
+    /* Exercise retirement before the owner consumes the intent. No fake native
+     * close is needed: the socket integration test covers terminal dispatch. */
+    chttp_server_websocket_peer_retire(&impl->connections[0].websocket_peer);
+    impl->connections[0].active = false;
+    check_equal(impl->owner.websocket_abort_head, NULL);
+    check_equal(chttp_server_websocket_abort(&sessions[0]), SALTS_ENOENT);
+    check_equal(chttp_server_websocket_send_text(&sessions[1], "z", 1u), SALTS_OK);
+    check_equal(chttp_server_websocket_commands_progress(impl, &impl->owner), SALTS_OK);
+    check_equal(writers[0].count, 0u);
+    check_equal(writers[1].count, 1u);
+    check_equal(writers[1].payload[0], 'z');
+    check_equal(atomic_load(&impl->buffer_bytes), 0u);
   }
   it("keeps the server alive through a copy racing shutdown and rejects publication") {
     on_allocate = stop_during_copy;
