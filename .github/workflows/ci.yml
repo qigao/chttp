@@ -7,10 +7,10 @@ concurrency:
 env:
   VCPKG_CACHE_VERSION: ${{ inputs.vcpkg_cache_version || '0.1.9' }}
   SALTS_BASE_VERSION: ${{ inputs.salts_base_version || '0.1.11' }}
-  CMETA_REF: ${{ inputs.cmeta_ref || 'd1df804d8ec929a9dc8d9db080a40e62baaffc9e' }}
-  CMETA_VERSION: ${{ inputs.cmeta_version || '0.1.11' }}
+  CMETA_REF: ${{ inputs.cmeta_ref || 'abf6b803f1377c6e0354d75ef471ea3ce566a1e0' }}
+  CMETA_VERSION: ${{ inputs.cmeta_version || '0.1.12' }}
   SALTS_CNET_VERSION: ${{ inputs.salts_cnet_version || '0.1.22' }}
-  SALTS_UTILS_VERSION: ${{ inputs.salts_utils_version || '0.1.10' }}
+  SALTS_UTILS_VERSION: ${{ inputs.salts_utils_version || '0.1.11' }}
 jobs:
   prepare:
     name: Download shared SDK inputs once
