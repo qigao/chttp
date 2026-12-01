@@ -1289,8 +1289,8 @@
 - Both GitHub Ubuntu jobs failed toolchain selection because `llvm-ar`
   was absent from PATH. CI installs the distribution's `clang` and
   `llvm` packages together for the native Linux profiles.
-- The Linux server needs the GNU C11 dialect for the existing `strnlen`
-  calls. The macOS archive rule needs LLVM's response-file support, so the
-  profile uses `llvm-ar` from the runner's Homebrew LLVM installation.
+- The Linux server and S3 targets need the GNU C11 dialect for the existing
+  `strnlen` and `gmtime_r` calls. The macOS archive rule needs LLVM's
+  response-file support, so the profile uses `llvm-ar` from Homebrew LLVM.
 - The Windows x64 LLVM-MinGW SDK's four DLL export tables match the
   published CHttp 0.1.10 SDK.

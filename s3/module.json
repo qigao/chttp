@@ -69,6 +69,17 @@
       "variants": [
         {
           "when": {
+            "os": [
+              "linux",
+              "android"
+            ]
+          },
+          "options": {
+            "cStd": "gnu11"
+          }
+        },
+        {
+          "when": {
             "driver": "llvm-mingw"
           },
           "private": {
