@@ -5,7 +5,6 @@
   "targets": {
     "chttp_s3": {
       "kind": "shared",
-      "outputPrefix": "lib",
       "public": {
         "includeDirs": [
           "include"
@@ -53,15 +52,10 @@
           "salts_crypto",
           "saltsbase_asn1",
           "saltsbase_core",
-          "saltsbase_simd"
-        ],
-        "libs": [
-          "bcrypt",
-          "ws2_32",
-          "crypt32"
-        ],
-        "linkFlags": [
-          "-Wl,--export-all-symbols"
+          "saltsbase_simd",
+          "platform_sockets",
+          "platform_crypto",
+          "chttp_build_flags"
         ]
       },
       "install": {
@@ -71,7 +65,58 @@
             "to": "include"
           }
         ]
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "os": [
+              "linux",
+              "android"
+            ]
+          },
+          "options": {
+            "cStd": "gnu11"
+          }
+        },
+        {
+          "when": {
+            "driver": "llvm-mingw"
+          },
+          "private": {
+            "linkFlags": [
+              "-Wl,--export-all-symbols"
+            ]
+          }
+        },
+        {
+          "when": {
+            "driver": "msvc"
+          },
+          "preTasks": [
+            {
+              "name": "windows_exports",
+              "tool": "python",
+              "inputs": [
+                "$root/slates/msvc_exports.py",
+                "chttp_s3.def"
+              ],
+              "outputs": [
+                "$builddir/exports/chttp_s3_exports.c"
+              ],
+              "args": [
+                "$root/slates/msvc_exports.py",
+                "$moduledir/chttp_s3.def",
+                "$builddir/exports/chttp_s3_exports.c"
+              ]
+            }
+          ],
+          "sources": {
+            "files": [
+              "$builddir/exports/chttp_s3_exports.c"
+            ]
+          }
+        }
+      ]
     }
   }
 }

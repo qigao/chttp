@@ -5,13 +5,20 @@
   ],
   "env": [
     "LLVM_MINGW_ROOT",
+    "VSDEVCMD_BAT",
+    "ANDROID_NDK_TOOLCHAIN_DIR",
     "VCPKG_INSTALLED_DIR",
     "SALTS_BASE_ROOT",
     "CMETA_ROOT",
     "SALTS_CNET_ROOT",
-    "SALTS_UTILS_ROOT"
+    "SALTS_UTILS_ROOT",
+    "TURBOWASM_ROOT"
   ],
+  "version": "0.2.0",
   "defaultPreset": "release",
+  "moduleFiles": [
+    "slates/SDK.json"
+  ],
   "modules": [
     "third_party",
     "vendor/cjwt",
@@ -26,6 +33,7 @@
     "base": {
       "cStd": "c11",
       "cxxStd": "c++17",
+      "templateDir": "slates/templates",
       "tests": false
     },
     "release": {
@@ -58,6 +66,85 @@
       "inherits": "release",
       "config": "benchmark",
       "tests": true
+    },
+    "msvc-release": {
+      "inherits": "release",
+      "targetPlatform": "windows-x64",
+      "toolchain": "msvc-x64",
+      "vsDevCmd": "${envPath:VSDEVCMD_BAT}",
+      "styles": [
+        "msvc-language"
+      ]
+    },
+    "msvc-tests": {
+      "inherits": "msvc-release",
+      "tests": true
+    },
+    "msvc-benchmark": {
+      "inherits": "msvc-tests",
+      "config": "benchmark"
+    },
+    "wasm-tests": {
+      "inherits": "tests",
+      "config": "wasm"
+    },
+    "msvc-wasm-tests": {
+      "inherits": "msvc-tests",
+      "config": "wasm"
+    },
+    "tsan": {
+      "inherits": "debug-tests",
+      "targetPlatform": "linux-x64",
+      "toolchain": "clang-linux-x64",
+      "config": "tsan",
+      "options": {
+        "debugInfo": "full",
+        "sanitizers": "thread"
+      },
+      "flags": [
+        "-fno-omit-frame-pointer"
+      ],
+      "packages": {
+        "vcpkg": {
+          "config": "debug"
+        }
+      }
+    },
+    "asan-ubsan": {
+      "inherits": "debug-tests",
+      "targetPlatform": "linux-x64",
+      "toolchain": "clang-linux-x64",
+      "config": "asan-ubsan",
+      "options": {
+        "optimization": "none",
+        "debugInfo": "full",
+        "sanitizers": "address,undefined"
+      },
+      "flags": [
+        "-fno-omit-frame-pointer"
+      ],
+      "packages": {
+        "vcpkg": {
+          "config": "debug"
+        }
+      }
+    }
+  },
+  "styles": {
+    "msvc-language": {
+      "options": {
+        "cFlags": [
+          "/utf-8",
+          "/experimental:c11atomics"
+        ],
+        "cxxFlags": [
+          "/utf-8",
+          "/permissive-",
+          "/Zc:preprocessor",
+          "/Zc:__cplusplus",
+          "/Zc:externConstexpr"
+        ]
+      }
     }
   }
 }

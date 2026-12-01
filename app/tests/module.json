@@ -36,16 +36,17 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_cserde",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {},
       "when": {
         "native": true
-      }
+      },
+      "runtimeDeps": [
+        "chttp_test_cxx_runtime"
+      ]
     },
     "chttp_application_invocation_test": {
       "kind": "executable",
@@ -78,10 +79,8 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_cserde",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -122,10 +121,8 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_cserde",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -166,10 +163,8 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_cserde",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -210,10 +205,8 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_cserde",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -252,10 +245,8 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_cserde",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -296,10 +287,8 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_cserde",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -340,10 +329,8 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_cserde",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {

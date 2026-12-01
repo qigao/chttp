@@ -29,14 +29,25 @@
           "cmeta_cstl",
           "cmeta_cmeta",
           "saltsbase_core",
-          "saltsbase_cserde"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_cserde",
+          "platform_sockets",
+          "chttp_build_flags"
         ]
       },
       "runtimeDeps": [
         "openapi_c"
+      ],
+      "variants": [
+        {
+          "when": {
+            "driver": "msvc"
+          },
+          "private": {
+            "linkFlags": [
+              "/guard:cf"
+            ]
+          }
+        }
       ]
     },
     "openapi_c": {
@@ -45,14 +56,13 @@
       "preTasks": [
         {
           "name": "generate_openapi_c",
-          "tool": "cmake",
+          "tool": "python",
           "args": [
-            "-DOPENAPI_PLUGIN_OUTPUT=$builddir/openapi/generated/c.c",
-            "-P",
-            "$root/openapi/plugins/GenerateLanguage.cmake"
+            "$root/openapi/plugins/generate_language.py",
+            "$builddir/openapi/generated/c.c"
           ],
           "inputs": [
-            "$root/openapi/plugins/GenerateLanguage.cmake",
+            "$root/openapi/plugins/generate_language.py",
             "$root/openapi/plugins/language.c.in",
             "$root/openapi/queries/extract/c.scm",
             "$root/openapi/queries/extract/c-name.scm"
@@ -73,7 +83,8 @@
         ],
         "deps": [
           "vcpkg_tree_sitter_c",
-          "vcpkg_tree_sitter"
+          "vcpkg_tree_sitter",
+          "chttp_build_flags"
         ]
       }
     },
@@ -106,9 +117,25 @@
           "src"
         ],
         "deps": [
-          "saltsbase_core"
+          "saltsbase_core",
+          "chttp_build_flags"
         ]
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "os": [
+              "linux",
+              "android"
+            ]
+          },
+          "private": {
+            "libs": [
+              "dl"
+            ]
+          }
+        }
+      ]
     },
     "openapi_ui_model": {
       "kind": "static",
@@ -137,7 +164,8 @@
           "chttp_server",
           "cmeta_cmeta",
           "saltsbase_core",
-          "saltsutils_headers"
+          "saltsutils_headers",
+          "chttp_build_flags"
         ]
       }
     }

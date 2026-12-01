@@ -155,9 +155,9 @@ Clang Release 全量 **94/94** 通过（`build/rc2-clang-full.log`），MSVC Rel
 `ci-sdk-release-user`，configure 显式指定 `-DBUILD_TESTING=ON -DBUILD_TESTS=ON`，
 确保测试与 IDL fixture 都在当前 build graph 中。
 
-当前拆分 SDK 的依赖版本、构建入口和未解决缺口见 [构建指南](../cmake/BUILD.md)
+当前拆分 SDK 的依赖版本、构建入口和未解决缺口见 [构建指南](../docs/BUILD.md)
 及 [迁移记录](../docs/SPLIT_SDK_MIGRATION.md)。以上 rc.2 数据保留为历史证据，
-不代表新 SDK 已通过验证。正式回归通过当前 user preset 和 CTest 执行。
+不代表新 SDK 已通过验证。正式回归通过 `slate test --preset tests` 执行。
 
 ## WS 的 Manager 接纳与退休
 

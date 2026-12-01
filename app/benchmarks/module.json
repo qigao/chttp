@@ -27,16 +27,17 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
       "when": {
         "native": true,
-        "config": "benchmark"
+        "config": [
+          "benchmark",
+          "tsan"
+        ]
       }
     }
   }

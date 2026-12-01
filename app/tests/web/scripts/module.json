@@ -6,11 +6,10 @@
         "native": true
       },
       "test": {
-        "tool": "cmake",
+        "tool": "python",
         "args": [
-          "-DFORM_PLAN_SOURCE=$root/app/src/chttp_web_form_plan.c",
-          "-P",
-          "$root/app/tests/web/chttp_web_form_plan_contract_test.cmake"
+          "$root/app/tests/web/chttp_web_form_plan_contract_test.py",
+          "$root/app/src/chttp_web_form_plan.c"
         ]
       }
     },

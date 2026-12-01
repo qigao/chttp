@@ -5,7 +5,6 @@
   "targets": {
     "chttp_client": {
       "kind": "shared",
-      "outputPrefix": "lib",
       "public": {
         "includeDirs": [
           "include",
@@ -62,19 +61,10 @@
           "saltsbase_asn1",
           "saltsbase_core",
           "saltsbase_simd",
-          "chttp_common"
-        ],
-        "libs": [
-          "bcrypt",
-          "ws2_32",
-          "crypt32"
-        ],
-        "linkFlags": [
-          "-Wl,--export-all-symbols",
-          "-Wl,--whole-archive,-lchttp_common,--no-whole-archive"
-        ],
-        "libDirs": [
-          "$builddir/lib"
+          "chttp_common",
+          "platform_sockets",
+          "platform_crypto",
+          "chttp_build_flags"
         ]
       },
       "install": {
@@ -88,7 +78,76 @@
             "to": "include"
           }
         ]
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "driver": "llvm-mingw"
+          },
+          "private": {
+            "linkFlags": [
+              "-Wl,--export-all-symbols",
+              "-Wl,--whole-archive,lib/libchttp_common.a,--no-whole-archive"
+            ]
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "linkFlags": [
+              "-Wl,-force_load,lib/libchttp_common.a"
+            ]
+          }
+        },
+        {
+          "when": {
+            "os": [
+              "linux",
+              "android"
+            ]
+          },
+          "private": {
+            "linkFlags": [
+              "-Wl,--whole-archive,lib/libchttp_common.a,--no-whole-archive"
+            ]
+          }
+        },
+        {
+          "when": {
+            "driver": "msvc"
+          },
+          "private": {
+            "linkFlags": [
+              "/WHOLEARCHIVE:lib/chttp_common.lib"
+            ]
+          },
+          "preTasks": [
+            {
+              "name": "windows_exports",
+              "tool": "python",
+              "inputs": [
+                "$root/slates/msvc_exports.py",
+                "chttp_client.def"
+              ],
+              "outputs": [
+                "$builddir/exports/chttp_client_exports.c"
+              ],
+              "args": [
+                "$root/slates/msvc_exports.py",
+                "$moduledir/chttp_client.def",
+                "$builddir/exports/chttp_client_exports.c"
+              ]
+            }
+          ],
+          "sources": {
+            "files": [
+              "$builddir/exports/chttp_client_exports.c"
+            ]
+          }
+        }
+      ]
     }
   }
 }

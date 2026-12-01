@@ -35,10 +35,8 @@
             "cmeta_cmeta",
             "saltsbase_native_io",
             "saltsbase_coroutine",
-            "saltsbase_core"
-          ],
-          "libs": [
-            "ws2_32"
+            "saltsbase_core",
+            "platform_sockets"
           ]
         },
         "test": {},
@@ -73,16 +71,17 @@
           "cmeta_cmeta",
           "saltsbase_native_io",
           "saltsbase_coroutine",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {},
       "when": {
         "native": true
-      }
+      },
+      "runtimeDeps": [
+        "chttp_test_cxx_runtime"
+      ]
     },
     "s3_signer_test": {
       "kind": "executable",
@@ -109,10 +108,8 @@
           "cmeta_cmeta",
           "saltsbase_native_io",
           "saltsbase_coroutine",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {},

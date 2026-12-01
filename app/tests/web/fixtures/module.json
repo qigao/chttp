@@ -35,10 +35,10 @@
             "$root/app/tests/web/chttp_web_form_plan.schema",
             "$root/app/tests/web/chttp_web_form_plan.projection.json",
             "${envPath:SALTS_UTILS_ROOT}/bin/salts-idlc${host:exe}",
-            "${envPath:SALTS_BASE_ROOT}/bin/libsalts.dll",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_guest_adapter.mustache",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_structs.mustache",
-            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache"
+            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache",
+            "$root/slates/Tools.json"
           ],
           "outputs": [
             "$builddir/app/tests/web/chttp_web_form_plan_fixture.idl/chttp_web_form_plan_native.h",
@@ -79,14 +79,12 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_core",
-          "saltsbase_cserde"
+          "saltsbase_cserde",
+          "platform_sockets"
         ],
         "defines": {
           "CHTTP_WEB_AUTH_APP_ASSET_ROOT": "\"$root/app/tests/web/fixtures/assets/authenticated_app\""
-        },
-        "libs": [
-          "ws2_32"
-        ]
+        }
       },
       "testOnly": true,
       "when": {
@@ -120,10 +118,8 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -158,10 +154,8 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -196,10 +190,8 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -234,10 +226,8 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -296,10 +286,8 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -334,10 +322,8 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -372,10 +358,8 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
