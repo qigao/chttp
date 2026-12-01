@@ -839,6 +839,11 @@
           "platform_crypto"
         ]
       },
+      "private": {
+        "deps": [
+          "salts_crypto"
+        ]
+      },
       "variants": [
         {
           "when": {
