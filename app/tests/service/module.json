@@ -1,6 +1,7 @@
 {
   "include": [
-    "fixtures/module.json"
+    "fixtures/module.json",
+    "wasm/module.json"
   ],
   "targets": {
     "chttp_application_binding_test": {
@@ -42,10 +43,8 @@
           "saltsbase_core",
           "saltsbase_query",
           "chttp_service_cflow_fixture_idl_codegen",
-          "chttp_service_cflow_unsupported_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "chttp_service_cflow_unsupported_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -88,13 +87,8 @@
           "cmeta_cstl",
           "cmeta_cmeta",
           "saltsbase_core",
-          "chttp_worker_body_fixture_idl_codegen"
-        ],
-        "defines": {
-          "WORKER_BODY_PLUGIN_PATH": "\"$builddir/bin/chttp_worker_body_fixture_plugin.dll\""
-        },
-        "libs": [
-          "ws2_32"
+          "chttp_worker_body_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -105,6 +99,38 @@
       },
       "runtimeDeps": [
         "chttp_worker_body_fixture_plugin"
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "WORKER_BODY_PLUGIN_PATH": "\"$builddir/plugins/chttp_worker_body_fixture_plugin.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "WORKER_BODY_PLUGIN_PATH": "\"$builddir/plugins/chttp_worker_body_fixture_plugin.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "WORKER_BODY_PLUGIN_PATH": "\"$builddir/plugins/chttp_worker_body_fixture_plugin.dylib\""
+            }
+          }
+        }
       ]
     },
     "chttp_application_output_test": {
@@ -145,13 +171,8 @@
           "saltsbase_core",
           "saltsbase_query",
           "saltsbase_cserde",
-          "chttp_worker_output_fixture_idl_codegen"
-        ],
-        "defines": {
-          "WORKER_OUTPUT_PLUGIN_PATH": "\"$builddir/bin/chttp_worker_output_fixture_plugin.dll\""
-        },
-        "libs": [
-          "ws2_32"
+          "chttp_worker_output_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -162,6 +183,38 @@
       },
       "runtimeDeps": [
         "chttp_worker_output_fixture_plugin"
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "WORKER_OUTPUT_PLUGIN_PATH": "\"$builddir/plugins/chttp_worker_output_fixture_plugin.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "WORKER_OUTPUT_PLUGIN_PATH": "\"$builddir/plugins/chttp_worker_output_fixture_plugin.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "WORKER_OUTPUT_PLUGIN_PATH": "\"$builddir/plugins/chttp_worker_output_fixture_plugin.dylib\""
+            }
+          }
+        }
       ]
     },
     "chttp_application_plugin_test": {
@@ -201,13 +254,8 @@
           "cmeta_cmeta",
           "saltsbase_core",
           "saltsbase_query",
-          "chttp_service_plugin_fixture_idl_codegen"
-        ],
-        "defines": {
-          "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/bin/chttp_service_plugin_fixture_plugin.dll\""
-        },
-        "libs": [
-          "ws2_32"
+          "chttp_service_plugin_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -218,6 +266,38 @@
       },
       "runtimeDeps": [
         "chttp_service_plugin_fixture_plugin"
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/plugins/chttp_service_plugin_fixture_plugin.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/plugins/chttp_service_plugin_fixture_plugin.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/plugins/chttp_service_plugin_fixture_plugin.dylib\""
+            }
+          }
+        }
       ]
     },
     "chttp_service_generated_cflow_http_test": {
@@ -256,10 +336,8 @@
           "cmeta_cmeta",
           "saltsbase_core",
           "chttp_service_cflow_fixture_idl_codegen",
-          "chttp_service_cflow_unsupported_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "chttp_service_cflow_unsupported_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -290,10 +368,8 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_core",
-          "chttp_service_generic_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "chttp_service_generic_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -328,16 +404,17 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {},
       "when": {
         "native": true
-      }
+      },
+      "runtimeDeps": [
+        "chttp_test_cxx_runtime"
+      ]
     },
     "chttp_service_http_test": {
       "kind": "executable",
@@ -375,13 +452,8 @@
           "saltsbase_core",
           "chttp_service_plugin_probe",
           "chttp_service_http_fixture_idl_codegen",
-          "chttp_service_plugin_fixture_idl_codegen"
-        ],
-        "defines": {
-          "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/bin/chttp_service_plugin_fixture_plugin.dll\""
-        },
-        "libs": [
-          "ws2_32"
+          "chttp_service_plugin_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -390,6 +462,38 @@
       },
       "runtimeDeps": [
         "chttp_service_plugin_fixture_plugin"
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/plugins/chttp_service_plugin_fixture_plugin.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/plugins/chttp_service_plugin_fixture_plugin.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/plugins/chttp_service_plugin_fixture_plugin.dylib\""
+            }
+          }
+        }
       ]
     }
   }

@@ -3,58 +3,65 @@
     {
       "sdk": "windows-llvm-mingw-x64",
       "runner": "windows-2025",
-      "preset": "native-release-user",
+      "preset": "benchmark",
       "triplet": "qigao-x64-windows-llvm-mingw",
       "test": true,
-      "android_abi": ""
+      "platform": "windows-x64",
+      "compiler": "llvm-mingw"
     },
     {
       "sdk": "windows-llvm-mingw-arm64",
       "runner": "windows-11-arm",
-      "preset": "llvm-mingw-native-arm64-release-user",
+      "preset": "benchmark",
       "triplet": "qigao-arm64-windows-llvm-mingw",
       "test": true,
-      "android_abi": ""
+      "platform": "windows-arm64",
+      "compiler": "llvm-mingw"
     },
     {
       "sdk": "linux-clang-x64",
       "runner": "ubuntu-24.04",
-      "preset": "llvm-native-release-user",
+      "preset": "benchmark",
       "triplet": "x64-linux",
       "test": true,
-      "android_abi": ""
+      "platform": "linux-x64",
+      "compiler": "clang"
     },
     {
       "sdk": "linux-clang-arm64",
       "runner": "ubuntu-24.04-arm",
-      "preset": "llvm-native-release-user",
+      "preset": "benchmark",
       "triplet": "arm64-linux",
       "test": true,
-      "android_abi": ""
+      "platform": "linux-arm64",
+      "compiler": "clang"
     },
     {
       "sdk": "macos-clang-arm64",
       "runner": "macos-15",
-      "preset": "llvm-native-release-user",
+      "preset": "benchmark",
       "triplet": "arm64-osx",
       "test": true,
-      "android_abi": ""
+      "platform": "macos-arm64",
+      "compiler": "clang"
     },
     {
       "sdk": "android-arm64",
       "runner": "ubuntu-24.04",
-      "preset": "android-arm64-release-user",
+      "preset": "release",
       "triplet": "arm64-android",
       "test": false,
-      "android_abi": "arm64-v8a"
+      "platform": "android-arm64",
+      "compiler": "clang"
     },
     {
       "sdk": "android-x64",
       "runner": "ubuntu-24.04",
-      "preset": "android-x64-release-user",
+      "preset": "release",
       "triplet": "x64-android",
       "test": false,
-      "android_abi": "x86_64"
+      "platform": "android-x64",
+      "compiler": "clang"
     }
   ]
 }

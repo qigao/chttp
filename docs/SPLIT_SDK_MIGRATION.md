@@ -128,7 +128,7 @@ environment/SDK pair, followed by a fresh configure and rebuild. Never mix an
 old monolithic SDK into the new roots, alter an existing release archive, or
 reuse binaries from an incompatible compiler/profile.
 
-## Plain CMake and current SDK composition
+## Plain CMake and the 0.1.2 SDK composition before the Slate cutover
 
 CMake resolves explicit SDK roots without upstream version arguments. Project
 version metadata remains ordinary CMake package metadata; shared targets have no
@@ -150,3 +150,28 @@ at the maintainer's request. Product distribution uses CMake install trees.
 No historical release workflow or NuGet publication is restored. Changes to SDK
 filenames require a clean install prefix and downstream rebuild; rollback uses
 an explicitly selected previous source/SDK composition.
+
+## Slate build cutover
+
+CHttp moved its existing module targets, generated fixtures and release CI to
+one Slate graph. Keeping two graphs would duplicate the platform, code
+generation and test settings. Slate drives Ninja, discovers each module's
+tests, and installs the `chttp_sdk` target with component `pkg.json` and
+pkg-config metadata.
+
+The Windows naming template preserves the LLVM-MinGW `libchttp_*.dll` prefix
+and MSVC `chttp_*.dll` names. MSVC export lists carry the CHttp symbols from the
+previous DLLs and current sources. Client and Server still link the whole common
+HTTP and RPC archive. The four shared libraries and the static cjwt library
+share the same SDK version and toolchain selection.
+
+CHttp 0.2.0 keeps the upstream SDK pins from 0.1.10. CI consumes the published
+CMeta 0.1.12 SDK at the source ref declared by SaltsUtils 0.1.11. It checks the
+producer, matching source trees, digest, cache version and exact restored
+SaltsBase 0.1.11 archive before building CHttp. The pinned Python SDK helper
+reads the triplet and tool locks under `cmake/`.
+
+Install into a fresh prefix and point downstream Slate projects to the new SDK
+manifest. For rollback, use the previous CHttp revision and the matching
+install tree and SDK inputs in a separate build directory.
+[Build and migration commands](BUILD.md)

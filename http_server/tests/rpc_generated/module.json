@@ -30,10 +30,8 @@
           "saltsbase_coroutine",
           "saltsbase_cserde",
           "saltsbase_core",
-          "chttp_rpc_service_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "chttp_rpc_service_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -65,16 +63,17 @@
           "cmeta_cmeta",
           "saltsbase_native_io",
           "saltsbase_coroutine",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {},
       "when": {
         "native": true
-      }
+      },
+      "runtimeDeps": [
+        "chttp_test_cxx_runtime"
+      ]
     },
     "chttp_rpc_service_test": {
       "kind": "executable",
@@ -104,13 +103,8 @@
           "saltsbase_cserde",
           "cmeta_cmeta",
           "saltsbase_core",
-          "chttp_rpc_service_fixture_idl_codegen"
-        ],
-        "defines": {
-          "HTTP_RPC_GENERATION_PLUGIN_PATH": "\"$builddir/bin/libchttp_rpc_generation_dso.dll\""
-        },
-        "libs": [
-          "ws2_32"
+          "chttp_rpc_service_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -119,6 +113,48 @@
       },
       "runtimeDeps": [
         "chttp_rpc_generation_dso"
+      ],
+      "variants": [
+        {
+          "when": {
+            "driver": "llvm-mingw"
+          },
+          "private": {
+            "defines": {
+              "HTTP_RPC_GENERATION_PLUGIN_PATH": "\"$builddir/bin/libchttp_rpc_generation_dso.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "driver": "msvc"
+          },
+          "private": {
+            "defines": {
+              "HTTP_RPC_GENERATION_PLUGIN_PATH": "\"$builddir/bin/chttp_rpc_generation_dso.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "HTTP_RPC_GENERATION_PLUGIN_PATH": "\"$builddir/lib/libchttp_rpc_generation_dso.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "HTTP_RPC_GENERATION_PLUGIN_PATH": "\"$builddir/lib/libchttp_rpc_generation_dso.dylib\""
+            }
+          }
+        }
       ]
     }
   }

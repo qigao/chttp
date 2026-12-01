@@ -165,8 +165,8 @@ def main():
         "gcc": subprocess.check_output(
             ["gcc", "-dumpfullversion", "-dumpversion"], text=True
         ).strip(),
-        "cmake": subprocess.check_output(
-            ["cmake", "--version"], text=True
+        "slate": subprocess.check_output(
+            ["slate", "--version"], text=True
         ).splitlines()[0],
         "cpu_count": os.cpu_count(),
         "note": (

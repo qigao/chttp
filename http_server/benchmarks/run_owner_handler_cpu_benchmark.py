@@ -1,4 +1,4 @@
-"""Formal CTest driver: three measurements, retained raw data, checked admission."""
+"""Formal benchmark driver: three measurements, retained raw data, checked admission."""
 import datetime
 import json
 import os

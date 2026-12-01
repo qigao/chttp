@@ -7,7 +7,6 @@
   "targets": {
     "chttp_app": {
       "kind": "shared",
-      "outputPrefix": "lib",
       "public": {
         "includeDirs": [
           "include"
@@ -60,15 +59,10 @@
           "salts_crypto",
           "saltsbase_asn1",
           "saltsbase_core",
-          "saltsbase_simd"
-        ],
-        "libs": [
-          "bcrypt",
-          "ws2_32",
-          "crypt32"
-        ],
-        "linkFlags": [
-          "-Wl,--export-all-symbols"
+          "saltsbase_simd",
+          "platform_sockets",
+          "platform_crypto",
+          "chttp_build_flags"
         ]
       },
       "install": {
@@ -78,7 +72,47 @@
             "to": "include"
           }
         ]
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "driver": "llvm-mingw"
+          },
+          "private": {
+            "linkFlags": [
+              "-Wl,--export-all-symbols"
+            ]
+          }
+        },
+        {
+          "when": {
+            "driver": "msvc"
+          },
+          "preTasks": [
+            {
+              "name": "windows_exports",
+              "tool": "python",
+              "inputs": [
+                "$root/slates/msvc_exports.py",
+                "chttp_app.def"
+              ],
+              "outputs": [
+                "$builddir/exports/chttp_app_exports.c"
+              ],
+              "args": [
+                "$root/slates/msvc_exports.py",
+                "$moduledir/chttp_app.def",
+                "$builddir/exports/chttp_app_exports.c"
+              ]
+            }
+          ],
+          "sources": {
+            "files": [
+              "$builddir/exports/chttp_app_exports.c"
+            ]
+          }
+        }
+      ]
     }
   }
 }

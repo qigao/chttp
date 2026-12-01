@@ -30,19 +30,46 @@
         "deps": [
           "salts_crypto",
           "saltsbase_core"
-        ],
-        "flags": [
-          "-fvisibility=hidden"
         ]
       },
       "install": {
         "headers": [
           {
-            "from": "include/cjwt",
-            "to": "include/cjwt"
+            "from": "include",
+            "to": "include"
+          }
+        ],
+        "assets": [
+          {
+            "from": "LICENSES/Apache-2.0.txt",
+            "to": "share/licenses/Chttp/cjwt"
           }
         ]
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "driver": [
+              "clang",
+              "gcc",
+              "llvm-mingw"
+            ]
+          },
+          "private": {
+            "flags": [
+              "-fvisibility=hidden"
+            ]
+          }
+        },
+        {
+          "when": {"os": ["linux", "macos", "android"]},
+          "private": {"flags": ["-fstack-protector-strong"]}
+        },
+        {
+          "when": {"os": "linux", "driver": "gcc"},
+          "private": {"flags": ["-fstack-clash-protection"]}
+        }
+      ]
     }
   }
 }

@@ -34,16 +34,17 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
       "when": {
         "native": true,
-        "config": "benchmark"
+        "config": [
+          "benchmark",
+          "tsan"
+        ]
       }
     },
     "chttp_server_listener_admission_stall_benchmark": {
@@ -72,16 +73,17 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
       "when": {
         "native": true,
-        "config": "benchmark"
+        "config": [
+          "benchmark",
+          "tsan"
+        ]
       }
     },
     "chttp_server_owner_benchmark": {
@@ -110,16 +112,17 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
       "when": {
         "native": true,
-        "config": "benchmark"
+        "config": [
+          "benchmark",
+          "tsan"
+        ]
       }
     },
     "chttp_server_owner_churn_benchmark": {
@@ -148,16 +151,17 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
       "when": {
         "native": true,
-        "config": "benchmark"
+        "config": [
+          "benchmark",
+          "tsan"
+        ]
       }
     },
     "chttp_server_owner_handler_cpu_benchmark": {
@@ -187,10 +191,8 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -209,7 +211,10 @@
       },
       "when": {
         "native": true,
-        "config": "benchmark"
+        "config": [
+          "benchmark",
+          "tsan"
+        ]
       }
     },
     "chttp_server_ws_owner_benchmark": {
@@ -242,16 +247,17 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
       "when": {
         "native": true,
-        "config": "benchmark"
+        "config": [
+          "benchmark",
+          "tsan"
+        ]
       }
     }
   }

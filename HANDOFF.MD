@@ -1249,17 +1249,40 @@
   Windows LLVM-MinGW passed the full H2 client test five consecutive times with
   `ctest --preset native-release-user -R '^chttp_h2_client_test$' --repeat until-fail:5`.
 
-# Slate build profile
+## Slate build cutover
 
-- `slate.json` is the Windows x64 LLVM-MinGW entry point. It consumes the
-  same SDK roots and triplet as the native CMake profile. IDL task inputs
-  include the installed compiler and its templates, and the launcher
-  prepends the selected SaltsBase runtime directory for the host process.
-- Slate links the shared HTTP common objects into both Client and Server
-  via the common archive with whole-archive. Keep the private JWT and
-  digest objects compiled with hidden visibility. Their visibility matches
-  CMake and the five Windows shared artifacts have identical exported names.
-- The legacy server application fixture and independent OpenSSL interop suite
-  are retired from CMake and Slate. Native TLS validation uses the client
-  suite and its checked-in X.509 fixtures. The Application and generated RPC
-  suites cover the current native and plugin paths.
+- Slate 0.1.21 builds the complete CHttp graph. The Windows naming template
+  keeps the LLVM-MinGW and MSVC DLL names. The Client and Server link the
+  common HTTP/RPC archive whole. MSVC compiles linker directives from the
+  module `.def` files, so export edits rebuild the associated DLL.
+- Slate 0.1.21 links a task to its executable. Example documents use `slate run`
+  so the OpenAPI generator starts after its DLLs and plugin have been staged.
+  The JSON example generated an OpenAPI 3.1.0 document. IDL launch and PEM
+  fixture generation use module-local Slate tasks.
+- CI restores CMeta 0.1.8 from the published asset after verifying `CMETA_REF`,
+  the cache version and the exact Base receipt. The Windows MSVC `prepare`
+  and `restore` path passed using the original release asset. The pinned
+  upstream Python helper continues to read the SDK locks under `cmake/`.
+- `slate build` and `slate test` with `benchmark` and `msvc-benchmark` passed
+  123 tests per Windows x64 toolchain. The test names, explicit timeouts,
+  environments and labels match the configured CMake baseline. Five
+  LLVM-MinGW binaries match the baseline export tables. The four MSVC DLLs
+  retain the prior CHttp symbols and expose the two current App WebSocket
+  attachment functions.
+- `slate install --target chttp_sdk --components runtime,dev` passed with both
+  Windows toolchains. The LLVM-MinGW SDK was archived and unpacked into a
+  separate prefix. All six manifests resolved within that prefix. The
+  existing cjwt C and C++ public API tests passed after importing the relocated
+  aggregate package. Verification logs are in `out/slate-migration-*.log`.
+- Linux, macOS and Android remain in the CI matrix for runner verification.
+  The optional WASM fixture generated successfully. Its runtime test requires
+  a matching TurboWasm SDK. The local packages used for the check predate or
+  postdate the header layout expected by the selected SaltsUtils generator.
+
+## CMeta provenance for CHttp 0.2.0
+
+- CMeta 0.1.12 was built from a GitHub pull request merge checkout. The SDK
+  manifest records that checkout. The producer run records the PR head, and
+  SaltsUtils 0.1.11 pins the release commit. The three commits have the same
+  tree. The restore path verifies the producer attempt, the merge parent,
+  the three trees and the exact Base receipt before using the published SDK.

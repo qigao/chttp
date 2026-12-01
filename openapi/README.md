@@ -24,11 +24,11 @@ Alpine.js，也不再从 OpenAPI 文档在客户端重建页面。
 [HTMX.md](ui/vendor/HTMX.md) 和
 [htmx-4.0.0.LICENSE](ui/vendor/htmx-4.0.0.LICENSE)。
 
-在已配置的开发环境中（Windows 使用 VsDevCmd 并保留对应 Salts/vcpkg runtime PATH）：
+在配置好 SDK 的 Windows LLVM-MinGW 环境中，从仓库根目录运行以下命令。Slate 以构建目录为工作目录。
 
 ```powershell
-cmake --build --preset win-release-user --target openapi_ui_server openapi_examples
-./build/Msvc-Release/bin/openapi_ui_server.exe ./build/Msvc-Release/openapi/examples/openapi.json ./openapi/ui 8087
+slate run --preset tests --build-dir out/openapi-demo --target openapi-gen -- --plugin plugins/openapi_c.dll --format json --title 'Pets API' --output openapi.json ../../openapi/examples/pets.c
+slate run --preset tests --build-dir out/openapi-demo --target openapi_ui_server -- openapi.json ../../openapi/ui 8087
 ```
 
 打开 `http://127.0.0.1:8087/docs`。端口省略或传入 0 时由系统分配，终端打印实际地址；
@@ -51,8 +51,9 @@ TRACE/CONNECT、GET/HEAD 请求体、requestBody `$ref` 等不支持路径会 fa
 当前允许用户输入跨域服务地址的 browser-only Try-it 边界。部署方如启用 CSP，应按实际服务地址显式配置并验证。
 
 ```powershell
-cmake --build --preset win-release-user --target openapi_ui_server test_generator chttp_file_transfer_test
-ctest --preset win-release-user -R "^(generator(_conformance)?|openapi_ui_.*|chttp_file_transfer_test)$" --output-on-failure
+slate test --preset tests --filter generator
+slate test --preset tests --filter openapi_ui_
+slate test --preset tests --filter chttp_file_transfer_test
 ```
 
 UI 回归覆盖完整页/fragment、搜索与非法 key、Jinja escaping、请求编码和 Try-it fail-closed
@@ -149,24 +150,19 @@ JSON/YAML 是输出格式，不接受嵌入式 `@openapi { ... }` 输入。
 
 ## 构建与验证
 
-Tree-sitter 和 tree-sitter-c 由仓库 `vcpkg.json` 安装。CMake 使用
-`find_package(unofficial-tree-sitter CONFIG REQUIRED)` 和 `find_library(... REQUIRED)`；
-没有源码下载、替代依赖或自动降级。Salts 依赖沿用仓库 preset。
-
-在 MSVC 开发环境中，按根目录 README 设置使用正斜杠的环境路径后运行：
+Slate 从所选 vcpkg triplet 读取 Tree-sitter 和 tree-sitter-c。
+Salts SDK 路径与其他模块共享，见[构建指南](../docs/BUILD.md)。
 OpenAPI 测试还需要 Python 3、Node.js（PATH 中的 `node`）及以下 Python 测试依赖。
 缺少依赖时测试失败，不跳过一致性检查；它们不进入生成器或 HTTP 库的运行时依赖。
 
 ```powershell
 python -m pip install -r openapi/tests/requirements-conformance.txt
-cmake --preset win-release-user -DBUILD_OPENAPI=ON
-cmake --build --preset win-release-user --target test_generator openapi_examples
-ctest --preset win-release-user -R '^generator(_conformance)?$' --output-on-failure
+slate test --preset tests --filter generator
 ```
 
-生成器位于 `build/Msvc-Release/bin/openapi-gen.exe`，插件为同目录的 `openapi_c.dll`。
-生成示例位于 `build/Msvc-Release/openapi/examples/openapi.json` 和 `openapi.yaml`。
-OpenAPI 工具当前只在构建目录提供，不改变 HTTP 库的安装接口。
+生成器位于构建目录的 `bin` 下，语言插件位于 `plugins` 下。Windows 使用
+`openapi_c.dll`，Linux 使用 `openapi_c.so`，macOS 使用 `openapi_c.dylib`。
+生成 YAML 时使用 `--format yaml --output openapi.yaml`。
 
 测试检查标准 schema 的字段、类型和定位、JSON/YAML 一致性、非法输入的事务性失败以及旧注释兼容性。
 

@@ -102,12 +102,8 @@ SSE-C handle 会持有后续 `UploadPart` 所需的派生 header，destroy 时�
 - `<s3/s3_multipart.h>`：manual/high-level multipart
 - `<s3/s3_bucket_config.h>`：lifecycle、notification、replication XML 子资源
 
-安装后使用：
-
-```cmake
-find_package(Salts CONFIG REQUIRED)
-target_link_libraries(app PRIVATE CHttp::S3)
-```
+安装后在 Slate 的 `libraries` 中导入 `share/slate/chttp_s3/pkg.json`，并在应用目标的
+`deps` 中添加 `chttp_s3`。参见[安装和消费 SDK](../README.md#using-the-installed-sdk)。
 
 S3 的摘要、HMAC、MD5 兼容校验和 secret clear 统一通过 Salts provider-neutral crypto API；TLS 仍由 Salts::CNet 持有。XML parser 和 llhttp 等实现依赖也不会以第三方类型出现在 S3 公开 API 中。
 

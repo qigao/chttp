@@ -1,0 +1,100 @@
+{
+  "targets": {
+    "turbowasm_component_fixture": {
+      "kind": "prebuilt",
+      "testOnly": true,
+      "when": {"native": true, "config": "wasm"},
+      "public": {
+        "requiredIncludeDirs": ["${envPath:TURBOWASM_ROOT}/include"],
+        "deps": ["cmeta_cmeta", "saltsbase_core", "saltsbase_native_io", "saltsbase_simd"]
+      },
+      "variants": [
+        {
+          "when": {"driver": "msvc"},
+          "public": {
+            "libs": [
+              "${envPath:TURBOWASM_ROOT}/lib/turbowasm_component.lib",
+              "${envPath:TURBOWASM_ROOT}/lib/turbowasm.lib"
+            ]
+          }
+        },
+        {
+          "when": {"driver": ["clang", "gcc", "llvm-mingw"]},
+          "public": {
+            "libs": [
+              "${envPath:TURBOWASM_ROOT}/lib/libturbowasm_component.a",
+              "${envPath:TURBOWASM_ROOT}/lib/libturbowasm.a"
+            ]
+          }
+        }
+      ]
+    },
+    "chttp_service_wasm_http_test": {
+      "kind": "executable",
+      "when": {"native": true, "config": "wasm"},
+      "sources": {
+        "files": [
+          "../chttp_service_wasm_http_test.c",
+          "$builddir/app/tests/service/wasm/chttp_service_wasm_native.c",
+          "$builddir/app/tests/service/wasm/chttp_service_wasm.wasm.c"
+        ]
+      },
+      "private": {
+        "includeDirs": ["$builddir/app/tests/service/wasm"],
+        "deps": ["chttp_app", "chttp_client", "saltsbase_tinytest", "turbowasm_component_fixture"]
+      },
+      "preTasks": [
+        {
+          "name": "generate_wasm_core",
+          "tool": "python",
+          "inputs": ["../chttp_service_wasm_core.py"],
+          "outputs": [
+            "$builddir/app/tests/service/wasm/core.wasm",
+            "$builddir/app/tests/service/wasm/chttp_service_wasm_path.h"
+          ],
+          "args": [
+            "$moduledir/../chttp_service_wasm_core.py",
+            "$builddir/app/tests/service/wasm/core.wasm",
+            "$builddir/app/tests/service/wasm/chttp_service_wasm_path.h"
+          ]
+        },
+        {
+          "name": "generate_wasm_service",
+          "tool": "salts-idlc",
+          "inputs": [
+            "../chttp_service_wasm.schema",
+            "../chttp_service_wasm.projection.json",
+            "$builddir/app/tests/service/wasm/core.wasm",
+            "$root/slates/Tools.json",
+            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_guest_adapter.mustache",
+            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_structs.mustache",
+            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache"
+          ],
+          "outputs": [
+            "$builddir/app/tests/service/wasm/chttp_service_wasm_native.h",
+            "$builddir/app/tests/service/wasm/chttp_service_wasm_native.c",
+            "$builddir/app/tests/service/wasm/chttp_service_wasm.http.h",
+            "$builddir/app/tests/service/wasm/chttp_service_wasm.wasm",
+            "$builddir/app/tests/service/wasm/chttp_service_wasm.wasm.h",
+            "$builddir/app/tests/service/wasm/chttp_service_wasm.wasm.c",
+            "$builddir/app/tests/service/wasm/chttp_service_wasm.wasm_guest.h"
+          ],
+          "args": [
+            "$moduledir/../chttp_service_wasm.schema",
+            "--lang", "c",
+            "--binary-codec",
+            "--artifact-name", "chttp_service_wasm",
+            "--artifacts", "wasm",
+            "--transports", "http",
+            "--component", "CHttpWasm.CalcWasm",
+            "--wasm-core-module", "$builddir/app/tests/service/wasm/core.wasm",
+            "--projection-config", "$moduledir/../chttp_service_wasm.projection.json",
+            "--output", "$builddir/app/tests/service/wasm/chttp_service_wasm_native.h",
+            "--source-output", "$builddir/app/tests/service/wasm/chttp_service_wasm_native.c"
+          ]
+        }
+      ],
+      "test": {}
+    }
+  }
+}

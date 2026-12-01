@@ -27,10 +27,10 @@
             "$root/app/tests/service/chttp_service.schema",
             "$root/app/tests/service/chttp_service.projection.json",
             "${envPath:SALTS_UTILS_ROOT}/bin/salts-idlc${host:exe}",
-            "${envPath:SALTS_BASE_ROOT}/bin/libsalts.dll",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_guest_adapter.mustache",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_structs.mustache",
-            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache"
+            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache",
+            "$root/slates/Tools.json"
           ],
           "outputs": [
             "$builddir/app/tests/service/chttp_service_http_fixture.idl/chttp_service_native.h",
@@ -75,10 +75,10 @@
             "$root/app/tests/service/chttp_service_plugin.schema",
             "$root/app/tests/service/chttp_service_plugin.projection.json",
             "${envPath:SALTS_UTILS_ROOT}/bin/salts-idlc${host:exe}",
-            "${envPath:SALTS_BASE_ROOT}/bin/libsalts.dll",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_guest_adapter.mustache",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_structs.mustache",
-            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache"
+            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache",
+            "$root/slates/Tools.json"
           ],
           "outputs": [
             "$builddir/app/tests/service/chttp_service_plugin_fixture.idl/chttp_service_plugin_native.h",
@@ -125,10 +125,10 @@
           "inputs": [
             "$root/app/tests/service/chttp_worker_output.schema",
             "${envPath:SALTS_UTILS_ROOT}/bin/salts-idlc${host:exe}",
-            "${envPath:SALTS_BASE_ROOT}/bin/libsalts.dll",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_guest_adapter.mustache",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_structs.mustache",
-            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache"
+            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache",
+            "$root/slates/Tools.json"
           ],
           "outputs": [
             "$builddir/app/tests/service/chttp_worker_output_fixture.idl/chttp_worker_output_native.h",
@@ -174,10 +174,10 @@
           "inputs": [
             "$root/app/tests/service/chttp_worker_body.schema",
             "${envPath:SALTS_UTILS_ROOT}/bin/salts-idlc${host:exe}",
-            "${envPath:SALTS_BASE_ROOT}/bin/libsalts.dll",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_guest_adapter.mustache",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_structs.mustache",
-            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache"
+            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache",
+            "$root/slates/Tools.json"
           ],
           "outputs": [
             "$builddir/app/tests/service/chttp_worker_body_fixture.idl/chttp_worker_body_native.h",
@@ -224,10 +224,10 @@
             "$root/app/tests/service/chttp_service_cflow.schema",
             "$root/app/tests/service/chttp_service_cflow.projection.json",
             "${envPath:SALTS_UTILS_ROOT}/bin/salts-idlc${host:exe}",
-            "${envPath:SALTS_BASE_ROOT}/bin/libsalts.dll",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_guest_adapter.mustache",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_structs.mustache",
-            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache"
+            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache",
+            "$root/slates/Tools.json"
           ],
           "outputs": [
             "$builddir/app/tests/service/chttp_service_cflow_fixture.idl/chttp_service_cflow_native.h",
@@ -266,10 +266,10 @@
           "inputs": [
             "$root/app/tests/service/chttp_service_cflow_unsupported.schema",
             "${envPath:SALTS_UTILS_ROOT}/bin/salts-idlc${host:exe}",
-            "${envPath:SALTS_BASE_ROOT}/bin/libsalts.dll",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_guest_adapter.mustache",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_structs.mustache",
-            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache"
+            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache",
+            "$root/slates/Tools.json"
           ],
           "outputs": [
             "$builddir/app/tests/service/chttp_service_cflow_unsupported_fixture.idl/chttp_service_cflow_unsupported_native.h",
@@ -303,10 +303,10 @@
           "inputs": [
             "$root/app/tests/service/chttp_service_generic.schema",
             "${envPath:SALTS_UTILS_ROOT}/bin/salts-idlc${host:exe}",
-            "${envPath:SALTS_BASE_ROOT}/bin/libsalts.dll",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_guest_adapter.mustache",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_structs.mustache",
-            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache"
+            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache",
+            "$root/slates/Tools.json"
           ],
           "outputs": [
             "$builddir/app/tests/service/chttp_service_generic_fixture.idl/chttp_service_generic_native.h",
@@ -415,7 +415,7 @@
       }
     },
     "chttp_service_plugin_fixture_plugin": {
-      "kind": "shared",
+      "kind": "cmeta_plugin",
       "outputPrefix": "",
       "sources": {
         "files": [
@@ -438,10 +438,8 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_core",
-          "chttp_service_plugin_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "chttp_service_plugin_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -475,7 +473,6 @@
     },
     "chttp_service_plugin_probe": {
       "kind": "shared",
-      "outputPrefix": "lib",
       "sources": {
         "files": [
           "../chttp_service_plugin_probe.c"
@@ -484,6 +481,11 @@
       "testOnly": true,
       "when": {
         "native": true
+      },
+      "private": {
+        "defines": {
+          "CHTTP_SERVICE_PLUGIN_PROBE_EXPORTS": null
+        }
       }
     },
     "chttp_worker_body_fixture_native": {
@@ -513,7 +515,7 @@
       }
     },
     "chttp_worker_body_fixture_plugin": {
-      "kind": "shared",
+      "kind": "cmeta_plugin",
       "outputPrefix": "",
       "sources": {
         "files": [
@@ -536,10 +538,8 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_core",
-          "chttp_worker_body_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "chttp_worker_body_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -598,7 +598,7 @@
       }
     },
     "chttp_worker_output_fixture_plugin": {
-      "kind": "shared",
+      "kind": "cmeta_plugin",
       "outputPrefix": "",
       "sources": {
         "files": [
@@ -621,10 +621,8 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_core",
-          "chttp_worker_output_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "chttp_worker_output_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "testOnly": true,

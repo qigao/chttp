@@ -34,10 +34,8 @@
             "cmeta_cmeta",
             "saltsbase_native_io",
             "saltsbase_coroutine",
-            "saltsbase_core"
-          ],
-          "libs": [
-            "ws2_32"
+            "saltsbase_core",
+            "platform_sockets"
           ]
         },
         "test": {},
@@ -64,10 +62,8 @@
           "saltsbase_tinytest",
           "saltsbase_native_io",
           "saltsbase_coroutine",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -103,10 +99,8 @@
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -146,16 +140,17 @@
           "saltsbase_coroutine",
           "salts_jinja",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {},
       "when": {
         "native": true
-      }
+      },
+      "runtimeDeps": [
+        "chttp_test_cxx_runtime"
+      ]
     },
     "chttp_thread_cpu_test": {
       "kind": "executable",
@@ -207,16 +202,17 @@
           "cmeta_cmeta",
           "saltsbase_native_io",
           "saltsbase_coroutine",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "test": {},
       "when": {
         "native": true
-      }
+      },
+      "runtimeDeps": [
+        "chttp_test_cxx_runtime"
+      ]
     }
   }
 }

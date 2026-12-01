@@ -31,10 +31,8 @@
           "saltsbase_native_io",
           "saltsbase_coroutine",
           "saltsbase_core",
-          "openapi_databind_http_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "openapi_databind_http_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -68,15 +66,12 @@
           "cmeta_cstl",
           "cmeta_cmeta",
           "saltsbase_core",
-          "saltsbase_cserde"
+          "saltsbase_cserde",
+          "platform_sockets"
         ],
         "defines": {
-          "C_PLUGIN": "\"$builddir/bin/openapi_c.dll\"",
           "TEST_SOURCE_DIR": "\"$root/openapi/tests\""
-        },
-        "libs": [
-          "ws2_32"
-        ]
+        }
       },
       "testOnly": true,
       "when": {
@@ -85,6 +80,38 @@
       "runtimeDeps": [
         "openapi_c",
         "openapi-gen"
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "C_PLUGIN": "\"$builddir/plugins/openapi_c.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "C_PLUGIN": "\"$builddir/plugins/openapi_c.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "C_PLUGIN": "\"$builddir/plugins/openapi_c.dylib\""
+            }
+          }
+        }
       ]
     },
     "test_ui_fragments": {
@@ -122,10 +149,8 @@
           "saltsbase_yaml_json",
           "saltsbase_yaml",
           "saltsbase_core",
-          "saltsbase_query"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_query",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -168,10 +193,8 @@
           "saltsbase_yaml_json",
           "saltsbase_yaml",
           "saltsbase_core",
-          "saltsbase_query"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_query",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -216,13 +239,8 @@
           "cmeta_plugin",
           "salts_jinja",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "defines": {
-          "C_PLUGIN": "\"$builddir/bin/openapi_c.dll\""
-        },
-        "libs": [
-          "ws2_32"
+          "saltsbase_core",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -231,6 +249,38 @@
       },
       "runtimeDeps": [
         "openapi_c"
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "C_PLUGIN": "\"$builddir/plugins/openapi_c.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "C_PLUGIN": "\"$builddir/plugins/openapi_c.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "C_PLUGIN": "\"$builddir/plugins/openapi_c.dylib\""
+            }
+          }
+        }
       ]
     },
     "test_ui_renderer": {
@@ -268,10 +318,8 @@
           "saltsbase_yaml_json",
           "saltsbase_yaml",
           "saltsbase_core",
-          "saltsbase_query"
-        ],
-        "libs": [
-          "ws2_32"
+          "saltsbase_query",
+          "platform_sockets"
         ]
       },
       "testOnly": true,

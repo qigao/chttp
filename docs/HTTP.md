@@ -650,19 +650,13 @@ FIFO，网络进展仍使用现有 bridge/H2；独立 worker 会引入第二个�
 
 ## 构建与验证
 
-Windows Release：
+在 Windows LLVM-MinGW 下运行 HTTP 正式测试。MSVC 可使用 `msvc-tests`。
 
-```text
-cmake --fresh --preset win-release-user
-cmake --build --preset win-release-user --target \
-  chttp_request_test chttp_response_test chttp_server_parser_test chttp_server_test \
-  chttp_api_test chttp_requests_test chttp_header_cpp_test chttp_tls_test \
-  chttp_h2_frame_test chttp_h2_hpack_test chttp_h2_proto_test chttp_h2_client_test \
-  chttp_h2_server_test
-ctest --preset win-release-user -R "^chttp_" --output-on-failure
+```sh
+slate test --preset tests --filter chttp_
 ```
 
-Windows 命令必须先进入 `VsDevCmd.bat` 环境。llhttp 的上游 API 与 strict/lenient 安全说明见
+llhttp 的上游 API 与 strict/lenient 安全说明见
 [nodejs/llhttp](https://github.com/nodejs/llhttp)；HTTP/2 wire 与 malformed-message 规则见
 [RFC 9113](https://www.rfc-editor.org/rfc/rfc9113.html)。
 

@@ -6,11 +6,9 @@
         "native": true
       },
       "test": {
-        "tool": "cmake",
+        "tool": "python",
         "args": [
-          "-DPROJECT_SOURCE_DIR=$root",
-          "-P",
-          "$root/http_client/tests/chttp_retained_send_contract_test.cmake"
+          "$root/http_client/tests/chttp_retained_send_contract_test.py"
         ]
       }
     }

@@ -35,7 +35,8 @@
           "saltsbase_json_cserde",
           "saltsbase_json",
           "chttp_cjwt",
-          "chttp_digest"
+          "chttp_digest",
+          "chttp_build_flags"
         ]
       }
     },
@@ -54,12 +55,26 @@
       "private": {
         "deps": [
           "salts_crypto",
-          "saltsbase_core"
-        ],
-        "flags": [
-          "-fvisibility=hidden"
+          "saltsbase_core",
+          "chttp_build_flags"
         ]
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "driver": [
+              "clang",
+              "gcc",
+              "llvm-mingw"
+            ]
+          },
+          "private": {
+            "flags": [
+              "-fvisibility=hidden"
+            ]
+          }
+        }
+      ]
     }
   }
 }

@@ -2,8 +2,7 @@
 
 Base, vcpkg and compiler inputs use the immutable CMeta preparation entry point.
 The repository .env is the sole source of upstream selections.
-This file supplies CHttp's CNet and Utils release manifests, not a downloader.
-CMeta uses the source SDK composition declared by the selected Utils release.
+This file selects CMeta, CNet and Utils release assets for the CHttp graph.
 """
 import argparse
 import hashlib
@@ -19,7 +18,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('phase', choices=('prepare', 'restore'))
 parser.add_argument('--profile')
 parser.add_argument('--prefix', default='')
-parser.add_argument('--package', choices=('salts-cnet', 'salts-utils'))
+parser.add_argument('--package', choices=('cmeta', 'salts-cnet', 'salts-utils'))
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 inputs = root / 'build/ci-inputs'
@@ -36,7 +35,8 @@ with (root / '.env').open(encoding='utf-8-sig') as source:
 for name in upstream_fields:
     os.environ[name] = upstream[name]
 infra = Path(upstream['VCPKG_CACHE_REPOSITORY_ROOT'])
-packages = [('salts-cnet', 'SALTS_CNET', 'SaltsCNet'),
+packages = [('cmeta', 'CMETA', 'CMeta'),
+            ('salts-cnet', 'SALTS_CNET', 'SaltsCNet'),
             ('salts-utils', 'SALTS_UTILS', 'SaltsUtils')]
 if args.package:
     packages = [package for package in packages if package[0] == args.package]
@@ -71,12 +71,12 @@ def github(repo, path):
 
 
 def sdk_entry(repo, manifest, platform):
-    field = 'profile'
+    field = 'platform' if repo == 'cmeta' else 'profile'
     matches = [sdk for sdk in manifest['sdks'] if sdk[field] == platform]
     if len(matches) != 1:
         raise ValueError(repo + ' must publish exactly one SDK for ' + platform)
     sdk = matches[0]
-    return {'file': sdk['file'] if repo == 'salts-cnet' else sdk['asset'],
+    return {'file': sdk['asset'] if repo == 'salts-utils' else sdk['file'],
             'sha256': sdk['sha256'], 'size': sdk['sizeBytes'],
             'embedded': sdk['sdk_manifest']}
 
@@ -103,15 +103,44 @@ if args.phase == 'prepare':
             raise ValueError('Expected published stable SDK: ' + repo)
         metadata = asset(release, f'{repo}-{version}-manifest.json')
         manifest = read(acquire(metadata))
-        if (manifest['schema'] != 1 or manifest['version'] != version
-                or manifest['repository'] != 'qigao/' + repo):
+        if repo == 'cmeta':
+            if (manifest['schemaVersion'] != 1 or manifest['version'] != version
+                    or manifest['tag'] != f'v{version}'
+                    or manifest['repository'] != 'https://github.com/qigao/cmeta'
+                    or manifest['cmakePackage'] != package
+                    or manifest['commit'] != upstream['CMETA_REF']
+                    or manifest['dependencies']['SaltsBase'] != upstream['SALTS_BASE_VERSION']
+                    or manifest['dependencies']['vcpkg-cache'] != upstream['VCPKG_CACHE_VERSION']):
+                raise ValueError('Unqualified CMeta release manifest')
+        elif (manifest['schema'] != 1 or manifest['version'] != version
+              or manifest['repository'] != 'qigao/' + repo):
             raise ValueError('Unqualified release manifest')
         if repo == 'salts-utils' and manifest['cmake_package'] != package:
             raise ValueError('Utils CMake package mismatch')
         tag = github(repo, f'git/ref/tags/v{version}')['object']
         if tag['type'] != 'commit' or tag['sha'] != manifest['commit']:
             raise ValueError('Manifest commit disagrees with release tag')
-        if repo == 'salts-cnet':
+        if repo == 'cmeta':
+            run_id = manifest['ci']['runId']
+            attempt = manifest['ci']['runAttempt']
+            producer = github(repo, f'actions/runs/{run_id}/attempts/{attempt}')
+            if (producer['id'] != run_id or producer['run_attempt'] != attempt
+                    or producer['conclusion'] != 'success'):
+                raise ValueError('CMeta producer attempt did not qualify')
+            if any(sdk['sdk_manifest']['source'] != sdk['checkout']
+                   for sdk in manifest['sdks']):
+                raise ValueError('CMeta SDK source differs from its checkout')
+            checkouts = {sdk['checkout'] for sdk in manifest['sdks']}
+            sources = checkouts | {manifest['commit'], producer['head_sha']}
+            for source in sources:
+                commit = github(repo, f'git/commits/{source}')
+                if commit['tree']['sha'] != manifest['sourceTree']:
+                    raise ValueError('CMeta release and producer trees differ')
+                if source in checkouts and source != producer['head_sha'] and (
+                        producer['event'] != 'pull_request'
+                        or producer['head_sha'] not in {p['sha'] for p in commit['parents']}):
+                    raise ValueError('CMeta SDK checkout is outside the producer run')
+        elif repo == 'salts-cnet':
             run_id = str(manifest['ci']['runId'])
             attempt = str(manifest['ci']['runAttempt'])
             if (manifest['tag'] != f'v{version}'
@@ -183,6 +212,11 @@ else:
             raise ValueError('Prepared version disagrees with selected environment: ' + repo)
         platform = cnet_profiles[args.profile] if key == 'SALTS_CNET' else args.profile
         sdk = sdk_entry(repo, manifest, platform)
+        if repo == 'cmeta':
+            base_root = Path(os.environ[args.prefix + 'SALTS_BASE_ROOT'])
+            base = read(base_root / 'sdk-restore-receipt.json')
+            if manifest['commit'] != upstream['CMETA_REF'] or sdk['embedded']['base'] != base:
+                raise ValueError('Restored SaltsBase or CMeta source differs from the selected SDK')
         selected = next(s for s in record['selected'] if s['profile'] == args.profile)
         archive = inputs / 'blobs' / sdk['sha256']
         if archive.stat().st_size != selected['size'] or digest(archive) != sdk['sha256']:
@@ -191,9 +225,15 @@ else:
         destination.mkdir(parents=True)
         with tarfile.open(archive) as source:
             source.extractall(destination, filter='data')
-        producer = manifest['ci']['runId'] if repo == 'salts-cnet' else manifest['producer_run']
+        if repo == 'cmeta':
+            restored = read(destination / 'cmeta-sdk-manifest.json')
+            if restored != sdk['embedded']:
+                raise ValueError('Restored CMeta receipt disagrees with its release manifest')
+        producer = manifest['producer_run'] if repo == 'salts-utils' else manifest['ci']['runId']
         receipt = {'version':manifest['version'],'source':manifest['commit'], 'sha256':sdk['sha256'],
                    'producer':producer, 'root':destination.as_posix(), 'profile':args.profile}
+        if repo == 'cmeta':
+            receipt['artifact_source'] = sdk['embedded']['source']
         write(destination / 'sdk-restore-receipt.json', receipt)
         values[args.prefix + key + '_ROOT'] = destination.as_posix()
     with Path(os.environ['GITHUB_ENV']).open('a',encoding='utf-8') as output:

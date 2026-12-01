@@ -30,16 +30,13 @@
             "salts_crypto",
             "saltsbase_asn1",
             "saltsbase_simd",
-            "saltsbase_core"
+            "saltsbase_core",
+            "platform_sockets",
+            "platform_crypto"
           ],
           "defines": {
             "TEST_DATA_DIR": "\"$root/vendor/cjwt/tests\""
-          },
-          "libs": [
-            "bcrypt",
-            "ws2_32",
-            "crypt32"
-          ]
+          }
         },
         "test": {},
         "when": {
@@ -68,12 +65,9 @@
           "salts_crypto",
           "saltsbase_asn1",
           "saltsbase_simd",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "bcrypt",
-          "ws2_32",
-          "crypt32"
+          "saltsbase_core",
+          "platform_sockets",
+          "platform_crypto"
         ]
       },
       "test": {},
@@ -100,18 +94,18 @@
           "salts_crypto",
           "saltsbase_asn1",
           "saltsbase_simd",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "bcrypt",
-          "ws2_32",
-          "crypt32"
+          "saltsbase_core",
+          "platform_sockets",
+          "platform_crypto"
         ]
       },
       "test": {},
       "when": {
         "native": true
-      }
+      },
+      "runtimeDeps": [
+        "chttp_test_cxx_runtime"
+      ]
     },
     "chttp_cjwt_test_jwk": {
       "kind": "executable",
@@ -134,16 +128,13 @@
           "saltsbase_simd",
           "saltsbase_json",
           "saltsbase_query",
-          "saltsbase_core"
+          "saltsbase_core",
+          "platform_sockets",
+          "platform_crypto"
         ],
         "defines": {
           "TEST_DATA_DIR": "\"$root/vendor/cjwt/tests\""
-        },
-        "libs": [
-          "bcrypt",
-          "ws2_32",
-          "crypt32"
-        ]
+        }
       },
       "test": {},
       "when": {
