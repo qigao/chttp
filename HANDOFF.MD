@@ -1279,10 +1279,15 @@
   a matching TurboWasm SDK. The local packages used for the check predate or
   postdate the header layout expected by the selected SaltsUtils generator.
 
-## CMeta provenance for CHttp 0.2.0
+## CHttp 0.2.0 qualification
 
 - CMeta 0.1.12 was built from a GitHub pull request merge checkout. The SDK
   manifest records that checkout. The producer run records the PR head, and
   SaltsUtils 0.1.11 pins the release commit. The three commits have the same
   tree. The restore path verifies the producer attempt, the merge parent,
   the three trees and the exact Base receipt before using the published SDK.
+- Both GitHub Ubuntu jobs failed toolchain selection because `llvm-ar`
+  was absent from PATH. CI installs the distribution's `clang` and
+  `llvm` packages together for the native Linux profiles.
+- The Windows x64 LLVM-MinGW SDK's four DLL export tables match the
+  published CHttp 0.1.10 SDK.

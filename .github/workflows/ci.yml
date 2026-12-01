@@ -132,13 +132,13 @@ jobs:
       run: |
         if (!$env:ANDROID_NDK_HOME) { throw 'ANDROID_NDK_HOME is required' }
         "ANDROID_NDK_TOOLCHAIN_DIR=$env:ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64" >> $env:GITHUB_ENV
-    - name: Install Linux system development dependencies
+    - name: Install the Linux Clang toolchain and system dependencies
       if: startsWith(matrix.sdk, 'linux-')
       shell: bash
       run: |
         set -euo pipefail
         sudo apt-get update
-        sudo apt-get install --yes --no-install-recommends pkg-config libpipewire-0.3-dev libx11-dev libxext-dev
+        sudo apt-get install --yes --no-install-recommends clang llvm pkg-config libpipewire-0.3-dev libx11-dev libxext-dev
     - name: Install formal OpenAPI test dependencies
       if: matrix.test
       run: |

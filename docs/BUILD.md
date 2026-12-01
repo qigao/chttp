@@ -30,7 +30,7 @@ Native OpenAPI tests also require Node.js and the packages in
 | Profile | Selectors for the native test and benchmark graph | Extra input |
 | --- | --- | --- |
 | Windows x64 or ARM64 LLVM-MinGW | `--preset benchmark --compiler llvm-mingw` | `LLVM_MINGW_ROOT` |
-| Linux x64 or ARM64 Clang | `--preset benchmark --compiler clang` | Matching Linux Clang SDKs |
+| Linux x64 or ARM64 Clang | `--preset benchmark --compiler clang` | Clang, `llvm-ar`, and matching SDKs |
 | macOS ARM64 | `--preset benchmark --platform macos-arm64 --compiler clang` | Apple Clang and ARM64 SDKs |
 | Android ARM64 or x64 | `--preset release --platform android-arm64` or `--platform android-x64` | API 26 target SDKs and `ANDROID_NDK_TOOLCHAIN_DIR` |
 
