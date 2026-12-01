@@ -130,7 +130,7 @@
       "hostArch": "arm64",
       "cc": "/usr/bin/clang",
       "cxx": "/usr/bin/clang++",
-      "ar": "/usr/bin/ar",
+      "ar": "llvm-ar",
       "ld": "/usr/bin/clang++"
     },
     "android-clang-arm64": {

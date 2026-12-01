@@ -139,6 +139,12 @@ jobs:
         set -euo pipefail
         sudo apt-get update
         sudo apt-get install --yes --no-install-recommends clang llvm pkg-config libpipewire-0.3-dev libx11-dev libxext-dev
+    - name: Add the macOS LLVM archiver to PATH
+      if: runner.os == 'macOS'
+      run: |
+        $llvm = brew --prefix llvm@18
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        "$llvm/bin" >> $env:GITHUB_PATH
     - name: Install formal OpenAPI test dependencies
       if: matrix.test
       run: |

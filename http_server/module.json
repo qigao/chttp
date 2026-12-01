@@ -110,6 +110,9 @@
               "android"
             ]
           },
+          "options": {
+            "cStd": "gnu11"
+          },
           "private": {
             "linkFlags": [
               "-Wl,--whole-archive,lib/libchttp_common.a,--no-whole-archive"
