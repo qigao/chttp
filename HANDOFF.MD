@@ -1295,5 +1295,9 @@
 - SaltsCNet's imported link metadata declares SaltsCrypto as a private
   dependency. The Slate prebuilt declaration models that edge so ELF
   executable links can resolve the SDK's transitive symbols.
+- GitHub cancelled a queued macOS ARM64 job after its runner acquisition
+  timed out. Consumers take the input artifact name from the preparation
+  job's output so a partial retry can use that exact verified snapshot.
+  Each SDK receipt records the run and attempt that packaged it.
 - The Windows x64 LLVM-MinGW SDK's four DLL export tables match the
   published CHttp 0.1.10 SDK.

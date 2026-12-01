@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 40
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
+      input_artifact: ${{ steps.inputs.outputs.artifact }}
     env:
       GH_TOKEN: ${{ github.token }}
       VCPKG_CACHE_REPOSITORY_ROOT: ${{ github.workspace }}/build/ci-infrastructure/vcpkg-cache
@@ -56,6 +57,7 @@ jobs:
         Copy-Item .env build/ci-inputs/chttp.env
         python .github/ci/sdk-inputs.py prepare
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        "artifact=chttp-shared-inputs-${env:GITHUB_RUN_ID}-${env:GITHUB_RUN_ATTEMPT}" >> $env:GITHUB_OUTPUT
     - name: Select the published SDK intersection
       id: matrix
       shell: pwsh
@@ -64,7 +66,7 @@ jobs:
         "matrix=$matrix" >> $env:GITHUB_OUTPUT
     - uses: actions/upload-artifact@v4
       with:
-        name: chttp-shared-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+        name: ${{ steps.inputs.outputs.artifact }}
         path: build/ci-inputs
         compression-level: 0
         if-no-files-found: error
@@ -99,7 +101,7 @@ jobs:
         persist-credentials: false
     - uses: actions/download-artifact@v4
       with:
-        name: chttp-shared-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+        name: ${{ needs.prepare.outputs.input_artifact }}
         path: build/ci-inputs
     - name: Restore the shared infrastructure snapshot
       run: |
@@ -175,6 +177,7 @@ jobs:
           $passedTests = [int]$result.Matches.Groups[1].Value
         }
         @{schema=1; version=$version; source=$env:GITHUB_SHA; profile='${{ matrix.sdk }}';
+          producer_run=[long]$env:GITHUB_RUN_ID; producer_attempt=[int]$env:GITHUB_RUN_ATTEMPT;
           slate_version=$env:SLATE_VERSION; passed_slate_tests=$passedTests;
           preset=$env:SLATE_PRESET; triplet='${{ matrix.triplet }}'; base_version=$env:SALTS_BASE_VERSION;
           base=(Get-Content "$env:SALTS_BASE_ROOT/sdk-restore-receipt.json" -Raw | ConvertFrom-Json);
