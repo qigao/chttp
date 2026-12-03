@@ -66,6 +66,7 @@
         ]
       },
       "install": {
+        "packageDeps": true,
         "headers": [
           {
             "from": "include",
@@ -79,8 +80,9 @@
             "driver": "llvm-mingw"
           },
           "private": {
+            "libs": ["$moduledir/chttp_app.def"],
             "linkFlags": [
-              "-Wl,--export-all-symbols"
+              "-Wl,--exclude-all-symbols"
             ]
           }
         },

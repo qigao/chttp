@@ -14,10 +14,10 @@ plugins and CFlow execution; SaltsUtils supplies DataBind, IDL and Jinja.
 
 | Release input | SDK root | Responsibility |
 | --- | --- | --- |
-| `SALTS_BASE_VERSION=0.1.11` | `SALTS_BASE_ROOT` | Core, NativeIO, parsers, TinyTest |
-| `CMETA_VERSION=0.1.12` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
-| `SALTS_CNET_VERSION=0.1.25` | `SALTS_CNET_ROOT` | CNet and Crypto |
-| `SALTS_UTILS_VERSION=0.1.11` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
+| `SALTS_BASE_VERSION=0.1.16` | `SALTS_BASE_ROOT` | Core, NativeIO, parsers, TinyTest |
+| `CMETA_VERSION=0.1.14` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
+| `SALTS_CNET_VERSION=0.1.28` | `SALTS_CNET_ROOT` | CNet and Crypto |
+| `SALTS_UTILS_VERSION=0.1.15` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
 | `VCPKG_CACHE_VERSION=0.1.9` | `VCPKG_INSTALLED_DIR` | Third-party packages and compiler contract |
 
 Use [`.env.example`](.env.example) to set the exact upstream versions and refs
@@ -26,13 +26,11 @@ and accepts process environment overrides. Each SDK root must match the selected
 compiler, architecture and instrumentation. The platform and compiler select the
 vcpkg triplet within `VCPKG_INSTALLED_DIR`.
 
-SaltsUtils 0.1.11 declares CMeta 0.1.12 from immutable ref
-`abf6b803f1377c6e0354d75ef471ea3ce566a1e0`, built against Base 0.1.11.
-CI restores the published CMeta SDK after matching its source and Base archive
-to that composition. CMeta 0.1.12 supports asynchronous IOCP FLUSH through a
-bounded backend work object.
+SaltsUtils 0.1.15 selects CMeta 0.1.14 at
+`cd8d0a17f0f7bdd760e42444e5fe68f0343656d8` and SaltsBase 0.1.16.
+CI checks the published SDKs against that composition for each profile.
 
-SaltsUtils 0.1.11 supplies IDL generation. `vendor/cjwt` implements JWT/JWE
+SaltsUtils supplies IDL generation. `vendor/cjwt` implements JWT/JWE
 using the public Salts::Crypto key, signature and symmetric APIs. HTTP and S3
 digest helpers use the same target. CHttp does not compile, discover or link
 cryptographic backends directly.
@@ -142,7 +140,7 @@ The [OpenAPI generator](openapi/README.md) produces OpenAPI 3.1 documents from C
 
 ## Build and test
 
-Install Slate 0.1.21, Ninja and Python 3. Set the matching SDK and compiler
+Install Slate 0.1.25, Ninja and Python 3. Set the matching SDK and compiler
 paths in `.env`. The native OpenAPI tests also require Node.js and
 `openapi/tests/requirements-conformance.txt`.
 

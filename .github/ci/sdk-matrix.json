@@ -19,9 +19,36 @@
       "compiler": "llvm-mingw"
     },
     {
+      "sdk": "windows-msvc-x64",
+      "runner": "windows-2025",
+      "preset": "msvc-benchmark",
+      "triplet": "x64-windows",
+      "test": true,
+      "platform": "windows-x64",
+      "compiler": "msvc"
+    },
+    {
       "sdk": "linux-clang-x64",
       "runner": "ubuntu-24.04",
       "preset": "benchmark",
+      "triplet": "x64-linux",
+      "test": true,
+      "platform": "linux-x64",
+      "compiler": "clang"
+    },
+    {
+      "sdk": "linux-gcc-x64",
+      "runner": "ubuntu-24.04",
+      "preset": "benchmark",
+      "triplet": "x64-linux",
+      "test": true,
+      "platform": "linux-x64",
+      "compiler": "gcc"
+    },
+    {
+      "sdk": "linux-clang-x64-tsan",
+      "runner": "ubuntu-24.04",
+      "preset": "tsan",
       "triplet": "x64-linux",
       "test": true,
       "platform": "linux-x64",

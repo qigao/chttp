@@ -70,6 +70,7 @@
         ]
       },
       "install": {
+        "packageDeps": true,
         "headers": [
           {
             "from": "include",
@@ -87,8 +88,9 @@
             "driver": "llvm-mingw"
           },
           "private": {
+            "libs": ["$moduledir/chttp_server.def"],
             "linkFlags": [
-              "-Wl,--export-all-symbols",
+              "-Wl,--exclude-all-symbols",
               "-Wl,--whole-archive,lib/libchttp_common.a,--no-whole-archive"
             ]
           }
