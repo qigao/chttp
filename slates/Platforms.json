@@ -142,7 +142,7 @@
       "triple": "aarch64-linux-android26",
       "sysroot": "${envPath:ANDROID_NDK_TOOLCHAIN_DIR}/sysroot",
       "runtimeBins": [
-        "${envPath:ANDROID_NDK_TOOLCHAIN_DIR}/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
+        "${envPath:SALTS_BASE_ROOT}/lib/libc++_shared.so"
       ]
     },
     "android-clang-x64": {
@@ -154,7 +154,7 @@
       "triple": "x86_64-linux-android26",
       "sysroot": "${envPath:ANDROID_NDK_TOOLCHAIN_DIR}/sysroot",
       "runtimeBins": [
-        "${envPath:ANDROID_NDK_TOOLCHAIN_DIR}/sysroot/usr/lib/x86_64-linux-android/libc++_shared.so"
+        "${envPath:SALTS_BASE_ROOT}/lib/libc++_shared.so"
       ]
     },
     "llvm-mingw-arm64": {
