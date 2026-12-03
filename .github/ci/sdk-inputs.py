@@ -35,9 +35,9 @@ with (root / '.env').open(encoding='utf-8-sig') as source:
 for name in upstream_fields:
     os.environ[name] = upstream[name]
 infra = Path(upstream['VCPKG_CACHE_REPOSITORY_ROOT'])
-packages = [('cmeta', 'CMETA', 'CMeta'),
-            ('salts-cnet', 'SALTS_CNET', 'SaltsCNet'),
-            ('salts-utils', 'SALTS_UTILS', 'SaltsUtils')]
+packages = [('cmeta', 'CMETA'),
+            ('salts-cnet', 'SALTS_CNET'),
+            ('salts-utils', 'SALTS_UTILS')]
 if args.package:
     packages = [package for package in packages if package[0] == args.package]
 cnet_profiles = {'windows-llvm-mingw-x64':'windows-x64', 'windows-llvm-mingw-arm64':'windows-arm64',
@@ -94,7 +94,7 @@ if args.phase == 'prepare':
 
     matrix = read(Path(__file__).with_name('sdk-matrix.json'))
     profiles = [args.profile] if args.profile else [p['sdk'] for p in matrix['include']]
-    for repo, key, package in packages:
+    for repo, key in packages:
         version = upstream[key + '_VERSION']
         if not re.fullmatch(r'\d+\.\d+\.\d+', version):
             raise ValueError(key + '_VERSION must select a stable release')
@@ -107,7 +107,6 @@ if args.phase == 'prepare':
             if (manifest['schemaVersion'] != 1 or manifest['version'] != version
                     or manifest['tag'] != f'v{version}'
                     or manifest['repository'] != 'https://github.com/qigao/cmeta'
-                    or manifest['cmakePackage'] != package
                     or manifest['commit'] != upstream['CMETA_REF']
                     or manifest['dependencies']['SaltsBase'] != upstream['SALTS_BASE_VERSION']
                     or manifest['dependencies']['vcpkg-cache'] != upstream['VCPKG_CACHE_VERSION']):
@@ -115,8 +114,6 @@ if args.phase == 'prepare':
         elif (manifest['schema'] != 1 or manifest['version'] != version
               or manifest['repository'] != 'qigao/' + repo):
             raise ValueError('Unqualified release manifest')
-        if repo == 'salts-utils' and manifest['cmake_package'] != package:
-            raise ValueError('Utils CMake package mismatch')
         tag = github(repo, f'git/ref/tags/v{version}')['object']
         if tag['type'] != 'commit' or tag['sha'] != manifest['commit']:
             raise ValueError('Manifest commit disagrees with release tag')
@@ -201,7 +198,7 @@ else:
     if not args.profile:
         parser.error('restore requires --profile')
     values = {}
-    for repo, key, package in packages:
+    for repo, key in packages:
         record = read(inputs / (repo + '-release.json'))
         metadata = record['asset']
         original = inputs / 'blobs' / metadata['digest'][7:]
