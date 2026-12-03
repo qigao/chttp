@@ -1356,3 +1356,10 @@ The `tests` preset passed 120 targets.
   shared libraries on arm64 and x64. The staged SaltsBase C++ runtime already
   used 16 KiB. The Android build flags set the max and common page sizes at
   link time, and CI checks installed load segments before archiving the SDK.
+- CI 47124221241 exposed two unsynchronized native test observations. On Linux
+  ARM64 the H1 server could finish a deferred send before the caller sampled
+  the release count. The fixture now holds the owner in the handler until
+  the caller drops its reference and records the count. On Windows LLVM-MinGW
+  ARM64 the empty-file exchange returned the expected HTTP response and the
+  server reported a reset. The file fixture keeps the client open until
+  completion callbacks report the outcome, with a bounded wait.
