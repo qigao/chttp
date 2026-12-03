@@ -52,10 +52,6 @@
       "kind": "header_only",
       "public": { "deps": ["datetime_parser"] }
     },
-    "saltsbase_coroutine": {
-      "kind": "header_only",
-      "public": { "deps": ["coroutine"] }
-    },
     "saltsbase_native_io": {
       "kind": "header_only",
       "public": { "deps": ["native_io", "platform_sockets"] }

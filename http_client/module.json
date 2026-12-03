@@ -54,7 +54,6 @@
           "chttp_cjwt",
           "chttp_digest",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "cmeta_cstl",
           "saltsbase_query",
           "salts_crypto",

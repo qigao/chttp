@@ -14,10 +14,10 @@ plugins and CFlow execution; SaltsUtils supplies DataBind, IDL and Jinja.
 
 | Release input | SDK root | Responsibility |
 | --- | --- | --- |
-| `SALTS_BASE_VERSION=0.1.16` | `SALTS_BASE_ROOT` | Core, NativeIO, parsers, TinyTest |
-| `CMETA_VERSION=0.1.14` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
-| `SALTS_CNET_VERSION=0.1.28` | `SALTS_CNET_ROOT` | CNet and Crypto |
-| `SALTS_UTILS_VERSION=0.1.15` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
+| `SALTS_BASE_VERSION=0.1.17` | `SALTS_BASE_ROOT` | Core, NativeIO, parsers, TinyTest |
+| `CMETA_VERSION=0.1.15` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
+| `SALTS_CNET_VERSION=0.1.29` | `SALTS_CNET_ROOT` | CNet and Crypto |
+| `SALTS_UTILS_VERSION=0.1.16` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
 | `VCPKG_CACHE_VERSION=0.1.9` | `VCPKG_INSTALLED_DIR` | Third-party packages and compiler contract |
 
 Use [`.env.example`](.env.example) to set the exact upstream versions and refs
@@ -26,8 +26,8 @@ and accepts process environment overrides. Each SDK root must match the selected
 compiler, architecture and instrumentation. The platform and compiler select the
 vcpkg triplet within `VCPKG_INSTALLED_DIR`.
 
-SaltsUtils 0.1.15 selects CMeta 0.1.14 at
-`cd8d0a17f0f7bdd760e42444e5fe68f0343656d8` and SaltsBase 0.1.16.
+SaltsUtils 0.1.16 selects CMeta 0.1.15 at
+`b9fa59e09929bd43499c40f29a15ab1ac95114b7` and SaltsBase 0.1.17.
 CI checks the published SDKs against that composition for each profile.
 
 SaltsUtils supplies IDL generation. `vendor/cjwt` implements JWT/JWE

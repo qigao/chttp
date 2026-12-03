@@ -14,7 +14,7 @@
     "SALTS_UTILS_ROOT",
     "TURBOWASM_ROOT"
   ],
-  "version": "0.2.1",
+  "version": "0.2.2",
   "defaultPreset": "release",
   "moduleFiles": [
     "slates/SDK.json"
@@ -33,7 +33,6 @@
     "${envPath:SALTS_BASE_ROOT}/share/slate/cyaml_json_adapter/pkg.json",
     "${envPath:SALTS_BASE_ROOT}/share/slate/xml_parser/pkg.json",
     "${envPath:SALTS_BASE_ROOT}/share/slate/datetime_parser/pkg.json",
-    "${envPath:SALTS_BASE_ROOT}/share/slate/coroutine/pkg.json",
     "${envPath:SALTS_BASE_ROOT}/share/slate/native_io/pkg.json",
     "${envPath:SALTS_BASE_ROOT}/share/slate/csv_parser/pkg.json",
     "${envPath:SALTS_BASE_ROOT}/share/slate/salts_parser_regex/pkg.json",

@@ -1,6 +1,6 @@
 {
   "name": "http-services",
-  "version-semver": "0.2.0",
+  "version-semver": "0.2.2",
   "dependencies": [
     "llhttp",
     "tree-sitter",

@@ -27,7 +27,6 @@
           "cmeta_cflow",
           "cmeta_cmeta",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_core",
           "platform_sockets"
         ]

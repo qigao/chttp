@@ -33,7 +33,6 @@
             "cmeta_cflow",
             "cmeta_cmeta",
             "saltsbase_native_io",
-            "saltsbase_coroutine",
             "saltsbase_core",
             "platform_sockets"
           ]
@@ -71,7 +70,6 @@
             "salts_cnet",
             "salts_databind",
             "saltsbase_native_io",
-            "saltsbase_coroutine",
             "saltsbase_cserde",
             "cmeta_cstl",
             "cmeta_cmeta",
@@ -111,7 +109,6 @@
           "cmeta_cflow",
           "cmeta_cmeta",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_core",
           "platform_sockets"
         ]
@@ -144,7 +141,6 @@
           "cmeta_cflow",
           "cmeta_cmeta",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_core",
           "platform_sockets"
         ]
@@ -177,7 +173,6 @@
           "salts_cnet",
           "salts_databind",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
@@ -212,7 +207,6 @@
           "cmeta_cflow",
           "cmeta_cmeta",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_core",
           "platform_sockets"
         ]
@@ -245,7 +239,6 @@
           "salts_cnet",
           "salts_databind",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
@@ -285,7 +278,6 @@
           "saltsbase_tinytest",
           "salts_databind",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
@@ -325,7 +317,6 @@
           "salts_cnet",
           "salts_databind",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
@@ -361,7 +352,6 @@
           "salts_cnet",
           "salts_databind",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
@@ -399,7 +389,6 @@
           "salts_cnet",
           "salts_databind",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
@@ -435,7 +424,6 @@
           "salts_cnet",
           "salts_databind",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_cserde",
           "cmeta_cstl",
           "cmeta_cmeta",

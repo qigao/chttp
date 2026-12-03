@@ -27,7 +27,6 @@
           "cmeta_cflow",
           "salts_cnet",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_cserde",
           "saltsbase_core",
           "chttp_rpc_service_fixture_idl_codegen",
@@ -62,7 +61,6 @@
           "cmeta_cflow",
           "cmeta_cmeta",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_core",
           "platform_sockets"
         ]
@@ -99,7 +97,6 @@
           "cmeta_cflow",
           "salts_cnet",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_cserde",
           "cmeta_cmeta",
           "saltsbase_core",

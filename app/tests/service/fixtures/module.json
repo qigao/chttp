@@ -436,7 +436,6 @@
           "cmeta_cflow",
           "cmeta_cmeta",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_core",
           "chttp_service_plugin_fixture_idl_codegen",
           "platform_sockets"
@@ -536,7 +535,6 @@
           "cmeta_cflow",
           "cmeta_cmeta",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_core",
           "chttp_worker_body_fixture_idl_codegen",
           "platform_sockets"
@@ -619,7 +617,6 @@
           "cmeta_cflow",
           "cmeta_cmeta",
           "saltsbase_native_io",
-          "saltsbase_coroutine",
           "saltsbase_core",
           "chttp_worker_output_fixture_idl_codegen",
           "platform_sockets"
