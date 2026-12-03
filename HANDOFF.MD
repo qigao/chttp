@@ -1335,3 +1335,20 @@ The `tests` preset passed 120 targets.
 - Slate 0.1.25 removed the second `-framework` while importing the macOS
   SaltsCNet Crypto SDK. The resulting link command treated `CoreFoundation`
   as a file. Slate 0.1.26 preserves the SDK's ordered linker arguments.
+
+## CHttp 0.2.2 SDK preparation
+
+- The published Base 0.1.17, CMeta 0.1.15, CNet 0.1.29 and Utils 0.1.16
+  SDKs use vcpkg-cache 0.1.9. CMeta records the exact CNet release commit.
+  Utils records the exact Base and CMeta archive receipts. For Base 0.1.17,
+  read the producer attempt from `ci.attempt`; CMeta uses `ci.runAttempt`.
+- `CHTTP_SDK_PROFILE=all slate exec sdk-prepare` qualified and checked the
+  SHA-256 of 30 CMeta, CNet and Utils TARs across all ten CI profiles.
+  Local preparation can select one profile. The prepare job publishes the
+  exact artifact name for partial retries, and the pinned upstream CMeta
+  helper continues to prepare and restore Base, vcpkg and compiler inputs
+  in CI.
+- `slate exec sdk-restore` restored the Windows LLVM-MinGW x64 and MSVC x64
+  SDKs after checking the corresponding Base receipt. Repeating restoration
+  with occupied roots rejected the operation and preserved the existing
+  receipt. Keep each toolchain's vcpkg root and SDK roots together.

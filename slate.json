@@ -1,13 +1,23 @@
 {
   "include": [
     "slates/Platforms.json",
-    "slates/Tools.json"
+    "slates/Tools.json",
+    "slates/SdkTools.json"
   ],
   "env": [
     "LLVM_MINGW_ROOT",
     "VSDEVCMD_BAT",
     "ANDROID_NDK_TOOLCHAIN_DIR",
     "VCPKG_INSTALLED_DIR",
+    "VCPKG_CACHE_REPOSITORY_ROOT",
+    "VCPKG_CACHE_VERSION",
+    "VCPKG_TARGET_TRIPLET",
+    "SALTS_BASE_VERSION",
+    "CMETA_VERSION",
+    "CMETA_REF",
+    "SALTS_CNET_VERSION",
+    "SALTS_UTILS_VERSION",
+    "CHTTP_SDK_PROFILE",
     "SALTS_BASE_ROOT",
     "CMETA_ROOT",
     "SALTS_CNET_ROOT",

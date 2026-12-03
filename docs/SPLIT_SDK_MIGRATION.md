@@ -175,3 +175,19 @@ Install into a fresh prefix and point downstream Slate projects to the new SDK
 manifest. For rollback, use the previous CHttp revision and the matching
 install tree and SDK inputs in a separate build directory.
 [Build and migration commands](BUILD.md)
+
+## SDK preparation with Slate
+
+The CHttp 0.2.2 build uses SaltsBase 0.1.17, CMeta 0.1.15, SaltsCNet 0.1.29,
+SaltsUtils 0.1.16 and vcpkg-cache 0.1.9. This set covers the current CHttp CI
+profiles. The Base and compiler inputs keep the pinned CMeta preparation
+entry point that shares locks and archives with upstream CI.
+
+CHttp's Slate workflows own the CMeta, CNet and Utils downloads, checksum
+verification and extraction. The existing release policy helper qualifies
+producer runs and archive metadata, checks dependency receipts and records
+the restored SDK roots. The matrix consumes the input artifact named by
+its successful preparation job so a partial rerun uses the same archives.
+The SDK install retains component metadata and exact upstream package version
+references. To roll back, select the preceding CHttp revision and its matched
+SDK set in a separate build directory.

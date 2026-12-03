@@ -6,19 +6,32 @@ Use the fields in [`.env.example`](../.env.example) to select exact published
 upstream versions and matching SDK roots. Slate loads `.env` and gives process
 environment values precedence. Keep credentials and local paths in `.env`.
 
-Check out `v<VCPKG_CACHE_VERSION>` of vcpkg-cache. Use its
-`scripts/restore-native-dependency.py resolve-release` to resolve the triplet's
-lock under `cmake/dependencies`, then use `locked` to restore the payload from
-the resolved URL and SHA-256. Set `VCPKG_INSTALLED_DIR` to the returned `root`.
-The selected Slate compiler and platform determine the triplet.
+Set `VCPKG_CACHE_REPOSITORY_ROOT` to a clean checkout of
+`v<VCPKG_CACHE_VERSION>` and set `VCPKG_TARGET_TRIPLET` to the triplet in the
+[CI matrix](../.github/ci/sdk-matrix.json) for your compiler and platform.
+Run `slate exec vcpkg-sync` with `GH_TOKEN` or `GITHUB_TOKEN` in the process
+environment. The workflow uses the upstream resolver and restores the locked
+archive under `build/dependencies`. Set `VCPKG_INSTALLED_DIR` to the reported
+`root`.
 
-Verify each original upstream SDK against its release manifest for the version,
-platform, producer CI, asset size and SHA-256 before extracting to a fresh
-directory. CI shares that verification and download across the matrix.
-SaltsUtils 0.1.15 declares CMeta 0.1.14 from the immutable `CMETA_REF`. CI restores
-the published CMeta package after checking that source tree, the producer run,
-the cache version and the exact Base receipt for the profile. The pinned upstream Python
-preparation helper reads the input locks under `slates/dependencies/` in CMeta.
+Set `SALTS_BASE_ROOT` to the published SaltsBase SDK for the same profile.
+Restore the original archive using the published release manifest and its
+producer, size and SHA-256. The Base root must contain
+`sdk-restore-receipt.json`. CI uses the preparation and restore commands from
+the pinned CMeta source for Base, vcpkg and compiler inputs.
+
+Set `CHTTP_SDK_PROFILE` to the matching `sdk` entry from the matrix. With
+GitHub CLI authentication and curl available, run `slate exec sdk-prepare`
+and then `slate exec sdk-restore`. The prepare workflow verifies each
+published release, producer attempt and archive digest. Restore verifies the
+downloaded archives against the qualified manifests and checks the exact
+Base and CMeta receipts expected by SaltsUtils. The destination directories
+under `build/dependencies` must be fresh. Use the printed
+`CMETA_ROOT`, `SALTS_CNET_ROOT` and `SALTS_UTILS_ROOT` in `.env`.
+CI sets `CHTTP_SDK_PROFILE=all` for preparation and passes that job's input
+artifact to each profile, including when a failed matrix job is rerun.
+The repository's version variables match `.env.example`; dispatch inputs can
+select another complete published SDK set.
 
 ## Build and test
 
