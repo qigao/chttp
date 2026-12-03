@@ -6,12 +6,12 @@ concurrency:
   cancel-in-progress: true
 env:
   SLATE_VERSION: '0.1.26'
-  VCPKG_CACHE_VERSION: ${{ inputs.vcpkg_cache_version || '0.1.9' }}
-  SALTS_BASE_VERSION: ${{ inputs.salts_base_version || '0.1.17' }}
-  CMETA_REF: ${{ inputs.cmeta_ref || '62ded14114bee109b6235c902c482fb9a8d940ef' }}
-  CMETA_VERSION: ${{ inputs.cmeta_version || '0.1.15' }}
-  SALTS_CNET_VERSION: ${{ inputs.salts_cnet_version || '0.1.29' }}
-  SALTS_UTILS_VERSION: ${{ inputs.salts_utils_version || '0.1.16' }}
+  VCPKG_CACHE_VERSION: ${{ inputs.vcpkg_cache_version || vars.VCPKG_CACHE_VERSION }}
+  SALTS_BASE_VERSION: ${{ inputs.salts_base_version || vars.SALTS_BASE_VERSION }}
+  CMETA_REF: ${{ inputs.cmeta_ref || vars.CMETA_REF }}
+  CMETA_VERSION: ${{ inputs.cmeta_version || vars.CMETA_VERSION }}
+  SALTS_CNET_VERSION: ${{ inputs.salts_cnet_version || vars.SALTS_CNET_VERSION }}
+  SALTS_UTILS_VERSION: ${{ inputs.salts_utils_version || vars.SALTS_UTILS_VERSION }}
 jobs:
   prepare:
     name: Download shared SDK inputs once
@@ -22,6 +22,7 @@ jobs:
       input_artifact: ${{ steps.inputs.outputs.artifact }}
     env:
       GH_TOKEN: ${{ github.token }}
+      CHTTP_SDK_PROFILE: all
       VCPKG_CACHE_REPOSITORY_ROOT: ${{ github.workspace }}/build/ci-infrastructure/vcpkg-cache
     steps:
     - uses: actions/checkout@v4
@@ -42,6 +43,10 @@ jobs:
     - uses: actions/setup-python@v5
       with:
         python-version: '3.12'
+    - uses: qigao/salts-base/.github/actions/setup-slate@f136c90bb4c2057e9bc5d6a2415720cd674849d5
+      with:
+        version: ${{ env.SLATE_VERSION }}
+        rid: linux-x64
     - name: Resolve and download exact published inputs
       id: inputs
       shell: pwsh
@@ -55,7 +60,7 @@ jobs:
         $fields | ForEach-Object { "$_=$((Get-Item -LiteralPath "Env:$_").Value)" } | Set-Content .env -Encoding utf8
         Add-Content .env 'VCPKG_CACHE_REPOSITORY_ROOT=build/ci-infrastructure/vcpkg-cache' -Encoding utf8
         Copy-Item .env build/ci-inputs/chttp.env
-        python .github/ci/sdk-inputs.py prepare
+        slate exec sdk-prepare
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         "artifact=chttp-shared-inputs-${env:GITHUB_RUN_ID}-${env:GITHUB_RUN_ATTEMPT}" >> $env:GITHUB_OUTPUT
     - name: Select the published SDK intersection
@@ -85,6 +90,7 @@ jobs:
     env:
       VCPKG_CACHE_REPOSITORY_ROOT: ${{ github.workspace }}/build/ci-infrastructure/vcpkg-cache
       QIGAO_PREPARED_INPUTS: ${{ github.workspace }}/build/ci-inputs
+      CHTTP_SDK_PROFILE: ${{ matrix.sdk }}
       SLATE_PRESET: ${{ matrix.preset }}
       SLATE_PLATFORM: ${{ matrix.platform }}
       SLATE_COMPILER: ${{ matrix.compiler }}
@@ -134,7 +140,7 @@ jobs:
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - name: Restore CMeta, CNet and Utils SDKs
       run: |
-        python .github/ci/sdk-inputs.py restore --profile '${{ matrix.sdk }}'
+        slate exec sdk-restore
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - name: Select the Android NDK host toolchain
       if: '!matrix.test'
@@ -176,6 +182,23 @@ jobs:
         slate install --preset $env:SLATE_PRESET --platform $env:SLATE_PLATFORM --compiler $env:SLATE_COMPILER `
           --build-dir $env:SLATE_BUILD_DIR --target chttp_sdk --components runtime,dev --prefix $stage
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if ($env:SLATE_PLATFORM.StartsWith('android-')) {
+          $readelf = "$env:ANDROID_NDK_TOOLCHAIN_DIR/bin/llvm-readelf"
+          $libraries = @(Get-ChildItem -LiteralPath $stage -Recurse -File -Filter '*.so')
+          if (!$libraries.Count) { throw 'Missing shared libraries in the installed Android SDK' }
+          foreach ($library in $libraries) {
+            $headers = & $readelf --program-headers --wide $library.FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $loads = @($headers | Where-Object { $_ -match '^\s*LOAD\s' })
+            if (!$loads.Count) { throw "Missing ELF load segments in $($library.Name)" }
+            foreach ($load in $loads) {
+              if ($load -notmatch '\s(0x[0-9a-f]+)\s*$' -or [Convert]::ToUInt64($Matches[1], 16) -lt 16KB) {
+                throw "Expected 16 KiB ELF segment alignment in $($library.Name): $load"
+              }
+            }
+            Write-Output "Verified 16 KiB ELF segment alignment in $($library.Name)"
+          }
+        }
         $version = (Get-Content -LiteralPath slate.json -Raw | ConvertFrom-Json).version
         $passedTests = $null
         if ('${{ matrix.test }}' -eq 'true') {

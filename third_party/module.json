@@ -244,6 +244,17 @@
         },
         {
           "when": {
+            "os": "android"
+          },
+          "public": {
+            "linkFlags": [
+              "-Wl,-z,max-page-size=16384",
+              "-Wl,-z,common-page-size=16384"
+            ]
+          }
+        },
+        {
+          "when": {
             "os": "linux",
             "driver": "gcc"
           },

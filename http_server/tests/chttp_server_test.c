@@ -74,6 +74,11 @@ typedef struct chttp_server_test_deferred_probe {
   atomic_int acquired;
 } chttp_server_test_deferred_probe;
 
+typedef struct chttp_server_test_gated_deferred_probe {
+  chttp_server_test_deferred_probe deferred;
+  atomic_int resume_owner;
+} chttp_server_test_gated_deferred_probe;
+
 typedef struct chttp_server_retained_response_probe {
   atomic_int calls;
   atomic_int releases;
@@ -528,6 +533,22 @@ static int chttp_server_test_deferred(void *user, const chttp_server_request_vie
   if (status != SALTS_OK) return status;
   probe->handle = handle;
   atomic_store_explicit(&probe->acquired, 1, memory_order_release);
+  return SALTS_OK;
+}
+
+static int chttp_server_test_gated_deferred(
+    void *user, const chttp_server_request_view *request,
+    chttp_server_response *response) {
+  chttp_server_test_gated_deferred_probe *probe = user;
+  const int status = chttp_server_test_deferred(&probe->deferred, request, response);
+  if (status != SALTS_OK) return status;
+
+  /* Keep the owner in the handler until the caller has dropped its reference. */
+  const uint64_t deadline = monotonic_ms() + CHTTP_SERVER_TEST_TIMEOUT_MS;
+  while (atomic_load_explicit(&probe->resume_owner, memory_order_acquire) == 0) {
+    if (monotonic_ms() >= deadline) return SALTS_ETIMEDOUT;
+    sync_thread_yield();
+  }
   return SALTS_OK;
 }
 
@@ -1826,18 +1847,20 @@ spec("CHTTP background HTTP/1.1 server") {
         "Connection: close\r\n\r\n";
     chttp_server server = {0};
     chttp_server_config config = chttp_server_test_config();
-    chttp_server_test_deferred_probe deferred_probe;
-    chttp_server_retained_response_probe retained_probe;
+    static chttp_server_test_gated_deferred_probe probe;
+    static chttp_server_retained_response_probe retained_probe;
     chttp_server_test_socket client = CHTTP_SERVER_TEST_INVALID_SOCKET;
     mem_buffer_t *buffer = NULL;
     char response[CHTTP_SERVER_TEST_RAW_BYTES] = {0};
     size_t response_size = 0u;
     uint64_t deadline;
     uint16_t port = 0u;
+    int status = SALTS_ETIMEDOUT;
+    int releases_before_send;
 
-    memset(&deferred_probe, 0, sizeof(deferred_probe));
-    memset(&retained_probe, 0, sizeof(retained_probe));
-    atomic_init(&deferred_probe.acquired, 0);
+    probe.deferred.handle = (chttp_server_deferred)CHTTP_SERVER_DEFERRED_INIT;
+    atomic_init(&probe.deferred.acquired, 0);
+    atomic_init(&probe.resume_owner, 0);
     atomic_init(&retained_probe.calls, 0);
     atomic_init(&retained_probe.releases, 0);
     config.session_capacity = 0u;
@@ -1845,44 +1868,37 @@ spec("CHTTP background HTTP/1.1 server") {
     check_equal(chttp_server_init(&server, &config), SALTS_OK);
     check_equal(
         chttp_server_get(
-            &server, "/deferred", chttp_server_test_deferred,
-            &deferred_probe),
+            &server, "/deferred", chttp_server_test_gated_deferred, &probe),
         SALTS_OK);
     check_equal(chttp_server_start(&server), SALTS_OK);
     check_equal(chttp_server_port(&server, &port), SALTS_OK);
     check_equal(chttp_server_test_raw_connect(port, &client), SALTS_OK);
+    buffer = mem_wrap_external(
+        retained_body, sizeof(retained_body) - 1u,
+        chttp_server_test_retained_release, &retained_probe);
+    check_not_null(buffer);
+    mem_set_used(buffer, sizeof(retained_body) - 1u);
     check_equal(
         chttp_server_test_raw_send(client, request, sizeof(request) - 1u),
         SALTS_OK);
 
     deadline = monotonic_ms() + CHTTP_SERVER_TEST_TIMEOUT_MS;
     while (atomic_load_explicit(
-               &deferred_probe.acquired, memory_order_acquire) == 0 &&
+               &probe.deferred.acquired, memory_order_acquire) == 0 &&
            monotonic_ms() < deadline)
       sync_thread_yield();
-    check_equal(
-        atomic_load_explicit(
-            &deferred_probe.acquired, memory_order_acquire),
-        1);
-
-    buffer = mem_wrap_external(
-        retained_body, sizeof(retained_body) - 1u,
-        chttp_server_test_retained_release, &retained_probe);
-    check_not_null(buffer);
-    mem_set_used(buffer, sizeof(retained_body) - 1u);
-
-    check_equal(
-        chttp_server_deferred_reply_buffer(
-            &deferred_probe.handle, 200u, "text/plain",
-            headers, sizeof(headers) / sizeof(headers[0]), buffer),
-        SALTS_OK);
-    check_null(deferred_probe.handle.impl);
+    if (atomic_load_explicit(&probe.deferred.acquired, memory_order_acquire) != 0)
+      status = chttp_server_deferred_reply_buffer(
+          &probe.deferred.handle, 200u, "text/plain",
+          headers, sizeof(headers) / sizeof(headers[0]), buffer);
     mem_buffer_release(buffer);
-    buffer = NULL;
+    releases_before_send =
+        atomic_load_explicit(&retained_probe.releases, memory_order_acquire);
+    atomic_store_explicit(&probe.resume_owner, 1, memory_order_release);
 
-    check_equal(
-        atomic_load_explicit(&retained_probe.releases, memory_order_acquire),
-        0);
+    check_equal(status, SALTS_OK);
+    check_null(probe.deferred.handle.impl);
+    check_equal(releases_before_send, 0);
     check_equal(
         chttp_server_test_raw_receive(
             client, response, sizeof(response), &response_size, true, NULL),

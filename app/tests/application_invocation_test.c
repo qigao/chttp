@@ -46,6 +46,7 @@ typedef struct invocation_call {
   const chttp_header *headers;
   size_t header_count;
   int repeat;
+  bool wait_for_server_completion;
   char length[24];
   char retry_after[24];
   bool expect_continue;
@@ -265,6 +266,7 @@ static void completed(void *self, const chttp_server_request_view *request, cons
   if (!self || ((InvocationController *)self)->marker != 42 || !chttp_application_is_worker(&fixture.app) ||
       !cmeta_function_desc_equal(request->operation, FunctionAbi(invocation_echo)->function)) atomic_fetch_add(&fixture.invalid, 1);
   trace(200); sync_mutex_lock(&fixture.mutex); ++fixture.completions; fixture.outcome = *outcome;
+  sync_cond_broadcast(&fixture.changed);
   sync_mutex_unlock(&fixture.mutex);
 }
 static void initialize(void) {
@@ -306,7 +308,8 @@ static void perform(void *context) {
   const chttp_options options = {.connection_uri = fixture.uri, .authority = "invocation.test", .target = call->target,
       .protocol = call->protocol, .timeout_ms = 5000u, .headers = headers, .header_count = count,
       .body = call->head || call->get ? NULL : body, .body_size = call->head || call->get ? 0u : sizeof(body)};
-  for (int iteration = 0; iteration < (call->repeat ? call->repeat : 1); ++iteration) {
+  const int iterations = call->repeat ? call->repeat : 1;
+  for (int iteration = 0; iteration < iterations; ++iteration) {
     call->status = call->head ? chttp_head(&client, &options, &response, &error) : call->get ?
         chttp_get(&client, &options, &response, &error) : chttp_post(&client, &options, &response, &error);
     call->code = response.status_code; call->bytes = response.body_size;
@@ -331,6 +334,25 @@ static void perform(void *context) {
 #undef CAPTURE
     chttp_response_destroy(&response);
     if (call->status != SALTS_OK) break;
+  }
+  if (call->wait_for_server_completion && call->status == SALTS_OK) {
+    /* A received response can precede the server's transport completion. */
+    const uint64_t deadline = monotonic_ms() + options.timeout_ms;
+    sync_mutex_lock(&fixture.mutex);
+    while (fixture.completions < iterations) {
+      const uint64_t now = monotonic_ms();
+      if (now >= deadline) {
+        call->status = SALTS_ETIMEDOUT;
+        break;
+      }
+      const int status = sync_cond_timedwait(
+          &fixture.changed, &fixture.mutex, (deadline - now) * UINT64_C(1000000));
+      if (status != SALTS_OK && status != SALTS_ETIMEDOUT) {
+        call->status = status;
+        break;
+      }
+    }
+    sync_mutex_unlock(&fixture.mutex);
   }
   const int closed = chttp_client_destroy(&client, 5000u);
   if (call->status == SALTS_OK) call->status = closed;
@@ -684,7 +706,10 @@ spec("Application canonical buffered Invocation") {
         fixture.reply_bytes = 512u; fixture.header_capacity = 3u; fixture.header_bytes = 128u;
         fixture.write_headers = copied_header; fixture.before_headers = before_header; fixture.after_headers = after_headers;
         if (kind == 2) fixture.binding.method = CHTTP_METHOD_HEAD;
-        start(); invocation_call call = {.target = "/echo", .protocol = (chttp_protocol)protocol, .head = kind == 2, .repeat = 2}; perform(&call);
+        start();
+        invocation_call call = {.target = "/echo", .protocol = (chttp_protocol)protocol,
+            .head = kind == 2, .repeat = 2, .wait_for_server_completion = true};
+        perform(&call);
         check_equal(call.status, SALTS_OK); check_equal(call.code, 201u); check_equal(call.bytes, kind ? 0u : sizeof(bytes));
         if (!kind) check_equal(call.body, bytes, sizeof(bytes));
         check_equal(call.length, kind == 1 ? "0" : "3"); check_equal(call.draft, "copied"); check_equal(call.stage, "after");

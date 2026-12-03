@@ -28,7 +28,9 @@ vcpkg triplet within `VCPKG_INSTALLED_DIR`.
 
 SaltsUtils 0.1.16 selects CMeta 0.1.15 at
 `62ded14114bee109b6235c902c482fb9a8d940ef` and SaltsBase 0.1.17.
-CI checks the published SDKs against that composition for each profile.
+CMeta 0.1.15 uses SaltsCNet 0.1.29. `slate exec sdk-prepare` and
+`slate exec sdk-restore` verify the published SDKs against that composition
+for the selected profile.
 
 SaltsUtils supplies IDL generation. `vendor/cjwt` implements JWT/JWE
 using the public Salts::Crypto key, signature and symmetric APIs. HTTP and S3

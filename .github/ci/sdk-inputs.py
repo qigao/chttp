@@ -1,45 +1,26 @@
-"""Prepare published split SDKs once, then restore only verified original TARs.
-
-Base, vcpkg and compiler inputs use the immutable CMeta preparation entry point.
-The repository .env is the sole source of upstream selections.
-This file selects CMeta, CNet and Utils release assets for the CHttp graph.
-"""
+"""Qualify upstream release metadata and issue CHttp SDK restore receipts."""
 import argparse
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
-import tarfile
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('phase', choices=('prepare', 'restore'))
-parser.add_argument('--profile')
-parser.add_argument('--prefix', default='')
-parser.add_argument('--package', choices=('cmeta', 'salts-cnet', 'salts-utils'))
+parser.add_argument('phase', choices=('qualify', 'check-inputs', 'receipts'))
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
-inputs = root / 'build/ci-inputs'
+inputs = root / 'build/ci-inputs/chttp-sdks'
 upstream_fields = (
     'VCPKG_CACHE_VERSION', 'SALTS_BASE_VERSION', 'CMETA_VERSION', 'CMETA_REF',
-    'SALTS_CNET_VERSION', 'SALTS_UTILS_VERSION', 'VCPKG_CACHE_REPOSITORY_ROOT',
+    'SALTS_CNET_VERSION', 'SALTS_UTILS_VERSION',
 )
-upstream = {}
-with (root / '.env').open(encoding='utf-8-sig') as source:
-    for line in source:
-        name, separator, value = line.rstrip('\r\n').partition('=')
-        if name in upstream_fields:
-            upstream[name] = value
-for name in upstream_fields:
-    os.environ[name] = upstream[name]
-infra = Path(upstream['VCPKG_CACHE_REPOSITORY_ROOT'])
+upstream = {key: os.environ[key] for key in upstream_fields}
 packages = [('cmeta', 'CMETA'),
             ('salts-cnet', 'SALTS_CNET'),
             ('salts-utils', 'SALTS_UTILS')]
-if args.package:
-    packages = [package for package in packages if package[0] == args.package]
+profile = os.environ['CHTTP_SDK_PROFILE']
 cnet_profiles = {'windows-llvm-mingw-x64':'windows-x64', 'windows-llvm-mingw-arm64':'windows-arm64',
                  'windows-msvc-x64':'windows-msvc-x64', 'linux-gcc-x64':'linux-gcc-x64',
                  'linux-clang-x64-tsan':'linux-x64-tsan',
@@ -89,36 +70,37 @@ def check_cnet_composition(manifest):
         raise ValueError('CNet dependency composition differs from selected SDK inputs')
 
 
-if args.phase == 'prepare':
-    (inputs / 'blobs').mkdir(parents=True, exist_ok=True)
-    spec = importlib.util.spec_from_file_location('transport', infra / 'scripts/setup-compiler-toolchain.py')
-    transport = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(transport)
+matrix = {row['sdk']: row for row in read(Path(__file__).with_name('sdk-matrix.json'))['include']}
+if profile not in matrix and (profile != 'all' or args.phase != 'qualify'):
+    raise ValueError('Unsupported CHttp SDK profile: ' + profile)
 
-    def acquire(value):
-        path = inputs / 'blobs' / value['digest'][7:]
-        transport.verified_download(value['browser_download_url'], path, value['digest'][7:], value['size'])
-        return path
-
-    matrix = read(Path(__file__).with_name('sdk-matrix.json'))
-    profiles = [args.profile] if args.profile else [p['sdk'] for p in matrix['include']]
+if args.phase == 'qualify':
+    downloads = []
+    checksums = {}
+    profiles = matrix if profile == 'all' else [profile]
     for repo, key in packages:
         version = upstream[key + '_VERSION']
         if not re.fullmatch(r'\d+\.\d+\.\d+', version):
             raise ValueError(key + '_VERSION must select a stable release')
         release = github(repo, f'releases/tags/v{version}')
-        if release['draft'] or release['prerelease'] or not release['published_at']:
+        if (release['draft'] or release['prerelease'] or not release['published_at']
+                or release['tag_name'] != f'v{version}'):
             raise ValueError('Expected published stable SDK: ' + repo)
         metadata = asset(release, f'{repo}-{version}-manifest.json')
-        manifest = read(acquire(metadata))
+        original = inputs / (repo + '-manifest.json')
+        if original.stat().st_size != metadata['size'] or 'sha256:' + digest(original) != metadata['digest']:
+            raise ValueError('Release manifest differs from its published asset: ' + repo)
+        manifest = read(original)
         if repo == 'cmeta':
             if (manifest['schemaVersion'] != 1 or manifest['version'] != version
                     or manifest['tag'] != f'v{version}'
                     or manifest['repository'] != 'https://github.com/qigao/cmeta'
                     or manifest['commit'] != upstream['CMETA_REF']
                     or manifest['dependencies']['SaltsBase'] != upstream['SALTS_BASE_VERSION']
-                    or manifest['dependencies']['vcpkg-cache'] != upstream['VCPKG_CACHE_VERSION']):
+                    or manifest['dependencies']['vcpkg-cache'] != upstream['VCPKG_CACHE_VERSION']
+                    or manifest['dependencies']['SaltsCNet'] != upstream['SALTS_CNET_VERSION']):
                 raise ValueError('Unqualified CMeta release manifest')
+            cmeta_cnet_source = manifest['dependencies']['SaltsCNetSource']
         elif (manifest['schema'] != 1 or manifest['version'] != version
               or manifest['repository'] != 'qigao/' + repo):
             raise ValueError('Unqualified release manifest')
@@ -153,6 +135,8 @@ if args.phase == 'prepare':
                     or not re.fullmatch(r'[1-9][0-9]*', attempt)):
                 raise ValueError('CNet release identity mismatch')
             check_cnet_composition(manifest)
+            if manifest['commit'] != cmeta_cnet_source:
+                raise ValueError('CNet release source differs from the CMeta dependency')
             producer = github(repo, f'actions/runs/{run_id}/attempts/{attempt}')
             if (str(producer['id']) != run_id or str(producer['run_attempt']) != attempt
                     or producer['head_sha'] != manifest['commit']
@@ -187,34 +171,47 @@ if args.phase == 'prepare':
                 for sdk in manifest['sdks']):
             raise ValueError('CNet dependency composition differs from selected SDK inputs')
         selected = []
-        for profile in profiles:
-            platform = cnet_profiles[profile] if key == 'SALTS_CNET' else profile
+        for sdk_profile in profiles:
+            platform = cnet_profiles[sdk_profile] if key == 'SALTS_CNET' else sdk_profile
             sdk = sdk_entry(repo, manifest, platform)
             if repo == 'salts-cnet':
-                row = next(row for row in matrix['include'] if row['sdk'] == profile)
+                row = matrix[sdk_profile]
                 embedded = sdk['embedded']
                 # Older Android receipts identify the compiler by its NDK distribution.
-                compiler = 'clang' if profile.startswith('android-') and embedded['compiler'] == 'ndk' else embedded['compiler']
+                compiler = 'clang' if sdk_profile.startswith('android-') and embedded['compiler'] == 'ndk' else embedded['compiler']
                 expected = {'schema': 1, 'version': version, 'source': manifest['commit'],
                             'profile': platform, 'triplet': row['triplet'], 'native_tests': row['test']}
                 if (compiler != row['compiler'] or any(embedded[k] != v for k, v in expected.items())
                         or sdk['file'] != f'salts-cnet-{version}-{platform}.tar'
                         or sdk['size'] <= 0):
-                    raise ValueError('CNet SDK identity mismatch: ' + profile)
+                    raise ValueError('CNet SDK identity mismatch: ' + sdk_profile)
             value = asset(release, sdk['file'])
             if value['digest'] != 'sha256:' + sdk['sha256'] or value['size'] != sdk['size']:
                 raise ValueError('SDK manifest/asset mismatch: ' + sdk['file'])
-            acquire(value)
-            selected.append({'profile': profile, 'size': value['size']})
-        write(inputs / (repo + '-release.json'), {'manifest':manifest,'asset':metadata,'selected':selected})
+            expected_url = f'https://github.com/qigao/{repo}/releases/download/v{version}/{sdk["file"]}'
+            if (not re.fullmatch(r'[a-zA-Z0-9_.-]+[.]tar', sdk['file'])
+                    or not re.fullmatch(r'[a-zA-Z0-9_-]+', sdk_profile)
+                    or value['browser_download_url'] != expected_url):
+                raise ValueError('Unexpected SDK asset path: ' + repo)
+            output = f'{sdk_profile}/{repo}.tar'
+            downloads.extend([f'url = "{expected_url}"', f'output = "{output}"'])
+            checksums.setdefault(sdk_profile, []).append(f"{sdk['sha256']} *{output}")
+            selected.append(sdk_profile)
+        write(inputs / (repo + '-release.json'), {'asset': metadata, 'selected': selected})
+    (inputs / 'download.curl').write_text('\n'.join(downloads) + '\n', encoding='utf-8')
+    for profile, sums in checksums.items():
+        (inputs / (profile + '.sha256')).write_text('\n'.join(sums) + '\n', encoding='utf-8')
+    (inputs / 'archives.sha256').write_text(
+        ''.join(line + '\n' for sums in checksums.values() for line in sums), encoding='utf-8')
 else:
-    if not args.profile:
-        parser.error('restore requires --profile')
+    base = read(Path(os.environ['SALTS_BASE_ROOT']) / 'sdk-restore-receipt.json')
     values = {}
+    expected_checksums = []
+    destinations = []
     for repo, key in packages:
         record = read(inputs / (repo + '-release.json'))
         metadata = record['asset']
-        original = inputs / 'blobs' / metadata['digest'][7:]
+        original = inputs / (repo + '-manifest.json')
         if original.stat().st_size != metadata['size'] or 'sha256:' + digest(original) != metadata['digest']:
             raise ValueError('Prepared release manifest failed integrity validation: ' + repo)
         manifest = read(original)
@@ -222,40 +219,56 @@ else:
             raise ValueError('Prepared version disagrees with selected environment: ' + repo)
         if repo == 'salts-cnet':
             check_cnet_composition(manifest)
-        platform = cnet_profiles[args.profile] if key == 'SALTS_CNET' else args.profile
+        platform = cnet_profiles[profile] if key == 'SALTS_CNET' else profile
         sdk = sdk_entry(repo, manifest, platform)
         if repo == 'cmeta':
-            base_root = Path(os.environ[args.prefix + 'SALTS_BASE_ROOT'])
-            base = read(base_root / 'sdk-restore-receipt.json')
             if manifest['commit'] != upstream['CMETA_REF'] or sdk['embedded']['base'] != base:
                 raise ValueError('Restored SaltsBase or CMeta source differs from the selected SDK')
-        if repo == 'salts-utils' and 'cmeta' in sdk['embedded']:
-            cmeta_key = args.prefix + 'CMETA_ROOT'
-            cmeta_root = Path(values[cmeta_key] if cmeta_key in values else os.environ[cmeta_key])
-            cmeta = read(cmeta_root / 'sdk-restore-receipt.json')
-            if any(sdk['embedded']['cmeta'][field] != cmeta[field]
-                   for field in ('version', 'source', 'profile', 'sha256', 'producer')):
-                raise ValueError('Restored CMeta differs from the SaltsUtils SDK dependency')
-        selected = next(s for s in record['selected'] if s['profile'] == args.profile)
-        archive = inputs / 'blobs' / sdk['sha256']
-        if archive.stat().st_size != selected['size'] or digest(archive) != sdk['sha256']:
+            cmeta_dependency = {'version': manifest['version'], 'source': manifest['commit'],
+                                'profile': profile, 'sha256': sdk['sha256'],
+                                'producer': manifest['ci']['runId'], 'attempt': manifest['ci']['runAttempt']}
+        if repo == 'salts-utils':
+            if sdk['embedded']['base'] != base or sdk['embedded']['cmeta'] != cmeta_dependency:
+                raise ValueError('SaltsUtils SDK dependencies differ from the selected Base and CMeta SDKs')
+        archive = inputs / profile / (repo + '.tar')
+        if profile not in record['selected'] or archive.stat().st_size != sdk['size']:
             raise ValueError('Prepared SDK failed integrity validation: ' + repo)
-        destination = root / 'build/dependencies' / (repo + '-' + manifest['version'] + '-' + args.profile)
-        destination.mkdir(parents=True)
-        with tarfile.open(archive) as source:
-            source.extractall(destination, filter='data')
+        destination = root / 'build/dependencies' / (repo + '-' + manifest['version'] + '-' + profile)
+        if args.phase == 'check-inputs':
+            expected_checksums.append(f"{sdk['sha256']} *{profile}/{repo}.tar")
+            destinations.append(destination)
+            continue
         restored = read(destination / (repo + '-sdk-manifest.json'))
         if restored != sdk['embedded']:
             raise ValueError('Restored SDK receipt disagrees with its release manifest: ' + repo)
         producer = manifest['producer_run'] if repo == 'salts-utils' else manifest['ci']['runId']
         receipt = {'version':manifest['version'],'source':manifest['commit'], 'sha256':sdk['sha256'],
-                   'producer':producer, 'root':destination.as_posix(), 'profile':args.profile}
+                   'producer':producer, 'root':destination.as_posix(), 'profile':profile}
         if repo == 'cmeta':
             receipt['artifact_source'] = sdk['embedded']['source']
         write(destination / 'sdk-restore-receipt.json', receipt)
-        values[args.prefix + key + '_ROOT'] = destination.as_posix()
-    with Path(os.environ['GITHUB_ENV']).open('a',encoding='utf-8') as output:
-        for key,value in values.items():
-            if '\n' in value or '\r' in value:
-                raise ValueError('Invalid environment path')
-            output.write(key + '=' + value + '\n')
+        values[key + '_ROOT'] = destination.as_posix()
+    if args.phase == 'check-inputs':
+        sums = (inputs / (profile + '.sha256')).read_text(encoding='utf-8').splitlines()
+        if sums != expected_checksums:
+            raise ValueError('Prepared archive checksums differ from the qualified release manifests')
+        # Reserve the fresh roots before Slate extracts into them. A concurrent
+        # restore must not merge files into a directory owned by another run.
+        reserved = []
+        try:
+            for destination in destinations:
+                destination.mkdir(parents=True)
+                reserved.append(destination)
+        except OSError:
+            for destination in reversed(reserved):
+                destination.rmdir()
+            raise
+    else:
+        if any('\n' in value or '\r' in value for value in values.values()):
+            raise ValueError('Invalid environment path')
+        assignments = ''.join(f'{key}={value}\n' for key, value in values.items())
+        if 'GITHUB_ENV' in os.environ:
+            with Path(os.environ['GITHUB_ENV']).open('a', encoding='utf-8') as output:
+                output.write(assignments)
+        else:
+            print(assignments, end='')
