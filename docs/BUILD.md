@@ -73,8 +73,10 @@ with GNU-style compilers, or select `msvc-wasm-tests` for MSVC.
 
 `ANDROID_NDK_TOOLCHAIN_DIR` is the NDK host directory that contains `bin` and
 `sysroot`, such as `toolchains/llvm/prebuilt/linux-x86_64` under the NDK. Android
-CI builds and installs both target ABIs. Device runtime coverage requires a
-separate device run.
+CI builds and installs both target ABIs and checks each installed shared
+library's ELF load segments for at least 16 KiB alignment. Device runtime
+coverage requires a separate device run.
+[Android page size requirements](https://developer.android.com/guide/practices/page-sizes)
 
 ## Install and consume
 

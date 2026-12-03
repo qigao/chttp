@@ -182,6 +182,23 @@ jobs:
         slate install --preset $env:SLATE_PRESET --platform $env:SLATE_PLATFORM --compiler $env:SLATE_COMPILER `
           --build-dir $env:SLATE_BUILD_DIR --target chttp_sdk --components runtime,dev --prefix $stage
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if ($env:SLATE_PLATFORM.StartsWith('android-')) {
+          $readelf = "$env:ANDROID_NDK_TOOLCHAIN_DIR/bin/llvm-readelf"
+          $libraries = @(Get-ChildItem -LiteralPath $stage -Recurse -File -Filter '*.so')
+          if (!$libraries.Count) { throw 'Missing shared libraries in the installed Android SDK' }
+          foreach ($library in $libraries) {
+            $headers = & $readelf --program-headers --wide $library.FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $loads = @($headers | Where-Object { $_ -match '^\s*LOAD\s' })
+            if (!$loads.Count) { throw "Missing ELF load segments in $($library.Name)" }
+            foreach ($load in $loads) {
+              if ($load -notmatch '\s(0x[0-9a-f]+)\s*$' -or [Convert]::ToUInt64($Matches[1], 16) -lt 16KB) {
+                throw "Expected 16 KiB ELF segment alignment in $($library.Name): $load"
+              }
+            }
+            Write-Output "Verified 16 KiB ELF segment alignment in $($library.Name)"
+          }
+        }
         $version = (Get-Content -LiteralPath slate.json -Raw | ConvertFrom-Json).version
         $passedTests = $null
         if ('${{ matrix.test }}' -eq 'true') {

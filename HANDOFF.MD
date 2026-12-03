@@ -1352,3 +1352,7 @@ The `tests` preset passed 120 targets.
   SDKs after checking the corresponding Base receipt. Repeating restoration
   with occupied roots rejected the operation and preserved the existing
   receipt. Keep each toolchain's vcpkg root and SDK roots together.
+- The first Android CI archives had 4 KiB ELF load segments in all four CHttp
+  shared libraries on arm64 and x64. The staged SaltsBase C++ runtime already
+  used 16 KiB. The Android build flags set the max and common page sizes at
+  link time, and CI checks installed load segments before archiving the SDK.
