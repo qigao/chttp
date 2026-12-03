@@ -22,7 +22,7 @@ preparation helper reads the input locks under `slates/dependencies/` in CMeta.
 
 ## Build and test
 
-Install [Slate 0.1.25](https://github.com/qigao/slates-build/releases/tag/v0.1.25),
+Install [Slate 0.1.26](https://github.com/qigao/slates-build/releases/tag/v0.1.26),
 Ninja and Python 3 on `PATH`. Use `python` on Windows or `python3` on POSIX.
 Native OpenAPI tests also require Node.js and the packages in
 `openapi/tests/requirements-conformance.txt`.

@@ -5,7 +5,7 @@ concurrency:
   group: chttp-sdk-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 env:
-  SLATE_VERSION: '0.1.25'
+  SLATE_VERSION: '0.1.26'
   VCPKG_CACHE_VERSION: ${{ inputs.vcpkg_cache_version || '0.1.9' }}
   SALTS_BASE_VERSION: ${{ inputs.salts_base_version || '0.1.16' }}
   CMETA_REF: ${{ inputs.cmeta_ref || 'cd8d0a17f0f7bdd760e42444e5fe68f0343656d8' }}

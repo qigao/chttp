@@ -1332,3 +1332,6 @@ The `tests` preset passed 120 targets.
   published upstream archives. Retained the existing CHttp profiles.
 - Windows x64 LLVM-MinGW passed all 123 formal Slate tests and installed
   `chttp_sdk` with Slate 0.1.25 using the four published Salts SDKs.
+- Slate 0.1.25 removed the second `-framework` while importing the macOS
+  SaltsCNet Crypto SDK. The resulting link command treated `CoreFoundation`
+  as a file. Slate 0.1.26 preserves the SDK's ordered linker arguments.

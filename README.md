@@ -140,7 +140,7 @@ The [OpenAPI generator](openapi/README.md) produces OpenAPI 3.1 documents from C
 
 ## Build and test
 
-Install Slate 0.1.25, Ninja and Python 3. Set the matching SDK and compiler
+Install Slate 0.1.26, Ninja and Python 3. Set the matching SDK and compiler
 paths in `.env`. The native OpenAPI tests also require Node.js and
 `openapi/tests/requirements-conformance.txt`.
 
