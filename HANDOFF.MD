@@ -1,5 +1,13 @@
 # Split SDK migration handoff
 
+The linked-SDK build imports each upstream package from its own prefix.
+LLVM-MinGW uses the existing Chttp `.def` export lists for the client,
+server and application. Automatic exports had exposed symbols from the
+static CMeta archive and caused duplicate symbols when a downstream
+target linked both Chttp and CMeta. `slate install --target chttp_sdk
+--components runtime,dev` staged the Chttp SDK on Windows x64 LLVM-MinGW.
+The `tests` preset passed 120 targets.
+
 - `CHttp::JWT` exports the public static cjwt target and installs `<cjwt/cjwt.h>`
   with C++ linkage guards. Crypto operations use the public Salts::Crypto API
   from SaltsCNet 0.1.14; no backend sources or headers are bundled in CHttp.
@@ -1301,3 +1309,29 @@
   Each SDK receipt records the run and attempt that packaged it.
 - The Windows x64 LLVM-MinGW SDK's four DLL export tables match the
   published CHttp 0.1.10 SDK.
+
+## Published SaltsCNet 0.1.28 inputs
+
+- The 0.1.28 Android SDK receipts use `clang` for the NDK compiler. Older
+  Android receipts use `ndk`. Normalize the latter in the SDK input helper
+  before checking the compiler from `sdk-matrix.json`.
+- `sdk-inputs.py prepare --package salts-cnet` and `restore --package
+  salts-cnet --profile <matrix-sdk>` verified and restored all seven CHttp
+  profiles from SaltsCNet 0.1.28. The archives use SaltsBase 0.1.16 and
+  vcpkg-cache 0.1.9. `prepare` and `restore` also verified the Windows
+  x64 LLVM-MinGW CMeta 0.1.14 package against the released SaltsBase 0.1.16 SDK.
+- The full graph needs a SaltsUtils release qualified against those Base and
+  CMeta inputs. SaltsUtils 0.1.14 records Base 0.1.15 and CMeta 0.1.13.
+
+## CHttp 0.2.1 SDK qualification
+
+- The selected SaltsUtils 0.1.15 release records the Base 0.1.16 and CMeta
+  0.1.14 receipts. CHttp checks the restored CMeta archive digest against
+  that dependency receipt before extracting SaltsUtils.
+- Added MSVC x64, GCC x64, and Clang x64 TSan profiles using the matching
+  published upstream archives. Retained the existing CHttp profiles.
+- Windows x64 LLVM-MinGW passed all 123 formal Slate tests and installed
+  `chttp_sdk` with Slate 0.1.25 using the four published Salts SDKs.
+- Slate 0.1.25 removed the second `-framework` while importing the macOS
+  SaltsCNet Crypto SDK. The resulting link command treated `CoreFoundation`
+  as a file. Slate 0.1.26 preserves the SDK's ordered linker arguments.

@@ -1,11 +1,11 @@
 {
   "targets": {
     "turbowasm_component_fixture": {
-      "kind": "prebuilt",
+      "provider": {"root": "${envPath:TURBOWASM_ROOT}"},
       "testOnly": true,
       "when": {"native": true, "config": "wasm"},
       "public": {
-        "requiredIncludeDirs": ["${envPath:TURBOWASM_ROOT}/include"],
+        "requiredIncludeDirs": ["include"],
         "deps": ["cmeta_cmeta", "saltsbase_core", "saltsbase_native_io", "saltsbase_simd"]
       },
       "variants": [
@@ -13,8 +13,8 @@
           "when": {"driver": "msvc"},
           "public": {
             "libs": [
-              "${envPath:TURBOWASM_ROOT}/lib/turbowasm_component.lib",
-              "${envPath:TURBOWASM_ROOT}/lib/turbowasm.lib"
+              "lib/turbowasm_component.lib",
+              "lib/turbowasm.lib"
             ]
           }
         },
@@ -22,8 +22,8 @@
           "when": {"driver": ["clang", "gcc", "llvm-mingw"]},
           "public": {
             "libs": [
-              "${envPath:TURBOWASM_ROOT}/lib/libturbowasm_component.a",
-              "${envPath:TURBOWASM_ROOT}/lib/libturbowasm.a"
+              "lib/libturbowasm_component.a",
+              "lib/libturbowasm.a"
             ]
           }
         }

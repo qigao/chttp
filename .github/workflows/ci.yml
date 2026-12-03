@@ -5,13 +5,13 @@ concurrency:
   group: chttp-sdk-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 env:
-  SLATE_VERSION: '0.1.21'
+  SLATE_VERSION: '0.1.26'
   VCPKG_CACHE_VERSION: ${{ inputs.vcpkg_cache_version || '0.1.9' }}
-  SALTS_BASE_VERSION: ${{ inputs.salts_base_version || '0.1.11' }}
-  CMETA_REF: ${{ inputs.cmeta_ref || 'abf6b803f1377c6e0354d75ef471ea3ce566a1e0' }}
-  CMETA_VERSION: ${{ inputs.cmeta_version || '0.1.12' }}
-  SALTS_CNET_VERSION: ${{ inputs.salts_cnet_version || '0.1.25' }}
-  SALTS_UTILS_VERSION: ${{ inputs.salts_utils_version || '0.1.11' }}
+  SALTS_BASE_VERSION: ${{ inputs.salts_base_version || '0.1.16' }}
+  CMETA_REF: ${{ inputs.cmeta_ref || 'cd8d0a17f0f7bdd760e42444e5fe68f0343656d8' }}
+  CMETA_VERSION: ${{ inputs.cmeta_version || '0.1.14' }}
+  SALTS_CNET_VERSION: ${{ inputs.salts_cnet_version || '0.1.28' }}
+  SALTS_UTILS_VERSION: ${{ inputs.salts_utils_version || '0.1.15' }}
 jobs:
   prepare:
     name: Download shared SDK inputs once
@@ -113,6 +113,13 @@ jobs:
       if: matrix.compiler == 'llvm-mingw'
       with:
         target: ${{ matrix.platform == 'windows-arm64' && 'arm64' || 'x64' }}
+    - name: Locate the Visual Studio developer environment
+      if: matrix.compiler == 'msvc'
+      run: |
+        $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+        $root = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if ($LASTEXITCODE -ne 0 -or !$root) { throw 'Visual Studio C++ x64 tools are required' }
+        "VSDEVCMD_BAT=$root/Common7/Tools/VsDevCmd.bat" >> $env:GITHUB_ENV
     - uses: actions/setup-python@v5
       with:
         python-version: '3.12'

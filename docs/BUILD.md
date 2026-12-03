@@ -15,14 +15,14 @@ The selected Slate compiler and platform determine the triplet.
 Verify each original upstream SDK against its release manifest for the version,
 platform, producer CI, asset size and SHA-256 before extracting to a fresh
 directory. CI shares that verification and download across the matrix.
-SaltsUtils 0.1.11 declares CMeta 0.1.12 from the immutable `CMETA_REF`. CI restores
+SaltsUtils 0.1.15 declares CMeta 0.1.14 from the immutable `CMETA_REF`. CI restores
 the published CMeta package after checking that source tree, the producer run,
 the cache version and the exact Base receipt for the profile. The pinned upstream Python
-preparation helper reads the input locks under `cmake/`.
+preparation helper reads the input locks under `slates/dependencies/` in CMeta.
 
 ## Build and test
 
-Install [Slate 0.1.21](https://github.com/qigao/slates-build/releases/tag/v0.1.21),
+Install [Slate 0.1.26](https://github.com/qigao/slates-build/releases/tag/v0.1.26),
 Ninja and Python 3 on `PATH`. Use `python` on Windows or `python3` on POSIX.
 Native OpenAPI tests also require Node.js and the packages in
 `openapi/tests/requirements-conformance.txt`.
@@ -30,7 +30,10 @@ Native OpenAPI tests also require Node.js and the packages in
 | Profile | Selectors for the native test and benchmark graph | Extra input |
 | --- | --- | --- |
 | Windows x64 or ARM64 LLVM-MinGW | `--preset benchmark --compiler llvm-mingw` | `LLVM_MINGW_ROOT` |
+| Windows x64 MSVC | `--preset msvc-benchmark --compiler msvc` | Release-mode MSVC SDKs and `VSDEVCMD_BAT` |
 | Linux x64 or ARM64 Clang | `--preset benchmark --compiler clang` | Clang, `llvm-ar`, and matching SDKs |
+| Linux x64 GCC | `--preset benchmark --compiler gcc` | GCC and matching SDKs |
+| Linux x64 Clang TSan | `--preset tsan --compiler clang` | TSan SDKs for each upstream library |
 | macOS ARM64 | `--preset benchmark --platform macos-arm64 --compiler clang` | Apple Clang, `llvm-ar` on PATH, and ARM64 SDKs |
 | Android ARM64 or x64 | `--preset release --platform android-arm64` or `--platform android-x64` | API 26 target SDKs and `ANDROID_NDK_TOOLCHAIN_DIR` |
 

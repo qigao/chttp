@@ -59,6 +59,7 @@
         ]
       },
       "install": {
+        "packageDeps": true,
         "headers": [
           {
             "from": "include",
