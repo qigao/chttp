@@ -17,6 +17,8 @@ A C JWT Implementation
 the ability to securely and easily get claims and data from a JWT.  This particular
 vendored copy uses Salts JsonParser and the public Salts::Crypto API. Its upstream source is
 [xmidt-org/cjwt](https://github.com/xmidt-org/cjwt); upstream license notices are retained.
+The JsonParser integration uses checked inserts for JWT audiences and private
+fields so allocation errors reach the existing encode and decode callers.
 
 Local crypto integration lives in `src/jws_salts.c` and `src/jwe_salts.c`.
 It uses immutable imported keys and

@@ -29,7 +29,28 @@ static bool is_known_key(const char *key, const char *const *known, size_t count
     return false;
 }
 
-static json_value_t *collect_private_keys(const json_value_t *src, const char *const *skip, size_t skip_count)
+static bool copy_json_member(json_value_t *dst, const char *key, const json_value_t *value)
+{
+    switch (json_type(value)) {
+        case JSON_STRING: return json_object_set_string(dst, key, json_string(value));
+        case JSON_NUMBER: return json_object_set_number(dst, key, json_number(value));
+        case JSON_BOOL: return json_object_set_bool(dst, key, json_bool(value));
+        case JSON_NULL: return json_object_set_null(dst, key);
+        default: break;
+    }
+
+    size_t len = 0;
+    char *text = json_serialize(value, &len);
+    if (!text) return false;
+    json_value_t *copy = cjwt_parse_json(text, len);
+    json_serialize_free(text);
+    if (json_object_add_checked(dst, key, copy)) return true;
+    json_free(copy);
+    return false;
+}
+
+static bool collect_private_keys(const json_value_t *src, const char *const *skip,
+                                 size_t skip_count, json_value_t **out)
 {
     size_t n = json_object_size(src);
     json_value_t *dst = NULL;
@@ -40,55 +61,22 @@ static json_value_t *collect_private_keys(const json_value_t *src, const char *c
 
         if (!dst) dst = json_create_object();
 
-        json_value_t *v = json_object_value(src, i);
-        json_type_t t = json_type(v);
-        if (t == JSON_STRING) {
-            json_object_set_string(dst, k, json_string(v));
-        } else if (t == JSON_NUMBER) {
-            json_object_set_number(dst, k, json_number(v));
-        } else if (t == JSON_BOOL) {
-            json_object_set_bool(dst, k, json_bool(v));
-        } else if (t == JSON_NULL) {
-            json_object_set_null(dst, k);
-        } else {
-            /* For nested objects/arrays, serialize then re-parse to deep-copy */
-            size_t slen = 0;
-            char *s = json_serialize(v, &slen);
-            if (s) {
-                json_value_t *copy = cjwt_parse_json(s, slen);
-                if (copy) json_object_add(dst, k, copy);
-                json_serialize_free(s);
-            }
+        if (!dst || !copy_json_member(dst, k, json_object_value(src, i))) {
+            json_free(dst);
+            return false;
         }
     }
-    return dst;
+    *out = dst;
+    return true;
 }
 
-static void copy_json_object_into(json_value_t *dst, const json_value_t *src)
+static bool copy_json_object_into(json_value_t *dst, const json_value_t *src)
 {
     size_t n = json_object_size(src);
     for (size_t i = 0; i < n; i++) {
-        const char *k = json_object_key(src, i);
-        json_value_t *v = json_object_value(src, i);
-        json_type_t t = json_type(v);
-        if (t == JSON_STRING) {
-            json_object_set_string(dst, k, json_string(v));
-        } else if (t == JSON_NUMBER) {
-            json_object_set_number(dst, k, json_number(v));
-        } else if (t == JSON_BOOL) {
-            json_object_set_bool(dst, k, json_bool(v));
-        } else if (t == JSON_NULL) {
-            json_object_set_null(dst, k);
-        } else {
-            size_t slen = 0;
-            char *s = json_serialize(v, &slen);
-            if (s) {
-                json_value_t *copy = cjwt_parse_json(s, slen);
-                if (copy) json_object_add(dst, k, copy);
-                json_serialize_free(s);
-            }
-        }
+        if (!copy_json_member(dst, json_object_key(src, i), json_object_value(src, i))) return false;
     }
+    return true;
 }
 
 /*----------------------------------------------------------------------------*/
@@ -304,8 +292,10 @@ static cjwt_code_t process_payload_from_json(cjwt_t *cjwt, json_value_t *json)
 
     rv |= process_aud(json, cjwt);
 
-    cjwt->private_claims = collect_private_keys(json, public_claims,
-                                                 sizeof(public_claims) / sizeof(public_claims[0]));
+    if (rv == CJWTE_OK && !collect_private_keys(json, public_claims,
+            sizeof(public_claims) / sizeof(public_claims[0]), &cjwt->private_claims)) {
+        rv = CJWTE_OUT_OF_MEMORY;
+    }
     json_free(json);
     return rv;
 }
@@ -413,10 +403,9 @@ static cjwt_code_t process_header_json(cjwt_t *cjwt, uint32_t options,
         return CJWTE_HEADER_UNSUPPORTED_UNKNOWN;
     }
 
-    cjwt->header.private_headers = collect_private_keys(json, handled_keys,
-                                                         sizeof(handled_keys) / sizeof(handled_keys[0]));
-
-    return CJWTE_OK;
+    return collect_private_keys(json, handled_keys,
+            sizeof(handled_keys) / sizeof(handled_keys[0]), &cjwt->header.private_headers)
+        ? CJWTE_OK : CJWTE_OUT_OF_MEMORY;
 }
 
 
@@ -717,8 +706,9 @@ static json_value_t *construct_header_json(const cjwt_t *jwt)
         json_object_set_string(header, "kid", jwt->header.kid);
     }
 
-    if (jwt->header.private_headers) {
-        copy_json_object_into(header, jwt->header.private_headers);
+    if (jwt->header.private_headers && !copy_json_object_into(header, jwt->header.private_headers)) {
+        json_free(header);
+        return NULL;
     }
     return header;
 }
@@ -737,21 +727,32 @@ static json_value_t *construct_payload_json(const cjwt_t *jwt)
 
     if (jwt->aud.count > 0) {
         if (jwt->aud.count == 1) {
-            json_object_set_string(payload, "aud", jwt->aud.names[0]);
+            if (!json_object_set_string(payload, "aud", jwt->aud.names[0])) goto failed;
         } else {
             json_value_t *auds = json_create_array();
+            if (!auds) goto failed;
             for (int i = 0; i < jwt->aud.count; i++) {
-                json_array_add(auds, json_create_string(jwt->aud.names[i]));
+                json_value_t *name = json_create_string(jwt->aud.names[i]);
+                if (!json_array_add_checked(auds, name)) {
+                    json_free(name);
+                    json_free(auds);
+                    goto failed;
+                }
             }
-            json_object_add(payload, "aud", auds);
+            if (!json_object_add_checked(payload, "aud", auds)) {
+                json_free(auds);
+                goto failed;
+            }
         }
     }
 
-    if (jwt->private_claims) {
-        copy_json_object_into(payload, jwt->private_claims);
-    }
+    if (jwt->private_claims && !copy_json_object_into(payload, jwt->private_claims)) goto failed;
 
     return payload;
+
+failed:
+    json_free(payload);
+    return NULL;
 }
 
 cjwt_code_t cjwt_encode(const cjwt_t *jwt, const uint8_t *key, size_t key_len, char **output)
