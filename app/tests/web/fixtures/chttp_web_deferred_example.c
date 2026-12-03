@@ -241,8 +241,9 @@ static int web_deferred_handler(
 
   memcpy(job->value, value, value_size + 1u);
 
-  status = threadpool_try_submit(
-      app->pool, web_deferred_worker, job);
+  status = threadpool_try_submit_task(app->pool, &(threadpool_task_t){
+      .run = web_deferred_worker, .arg = job
+  });
   if (status != SALTS_OK) {
     atomic_store_explicit(
         &job->stage, WEB_DEFERRED_JOB_ABORTED, memory_order_release);
@@ -269,9 +270,12 @@ int main(void) {
       "</body></html>";
   static const chttp_web_template templates[] = {
       {"worker.html", worker_page, sizeof(worker_page) - 1u}};
-  const threadpool_config_t pool_config = {
+  const threadpool_lf_config_t pool_config = {
+      .struct_size = sizeof(pool_config),
+      .version = SALTS_THREADPOOL_LF_VERSION,
       .num_threads = 1,
-      .queue_capacity = WEB_DEFERRED_QUEUE_CAPACITY};
+      .queue_capacity = WEB_DEFERRED_QUEUE_CAPACITY,
+      .max_batch = 1u};
   chttp_web_renderer_config renderer_config =
       (chttp_web_renderer_config)CHTTP_WEB_RENDERER_CONFIG_INIT;
   chttp_web_error web_error = CHTTP_WEB_ERROR_INIT;
@@ -296,8 +300,8 @@ int main(void) {
     return EXIT_FAILURE;
   }
 
-  app.pool = threadpool_create_with_config(&pool_config);
-  if (app.pool == NULL) {
+  status = threadpool_create_leader_followers(&pool_config, &app.pool);
+  if (status != SALTS_OK) {
     chttp_web_renderer_destroy(&app.renderer);
     return EXIT_FAILURE;
   }

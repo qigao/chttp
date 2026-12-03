@@ -380,8 +380,9 @@ static int owner_cpu_handler(void *user,
    * Use the same application-owned bounded threadpool surface as the repository
    * deferred Web example. CHttp owns no hidden worker pool.
    */
-  status = threadpool_try_submit(
-      route->pool, owner_cpu_deferred_job_run, job);
+  status = threadpool_try_submit_task(route->pool, &(threadpool_task_t){
+      .run = owner_cpu_deferred_job_run, .arg = job
+  });
   if (status != SALTS_OK) {
     threadpool_stats_t rejected = {0};
     threadpool_get_stats(route->pool, &rejected);
@@ -668,17 +669,22 @@ static int owner_cpu_run(size_t owner_count, uint64_t target_work_ns,
   slow_route.burn_iterations = burn_iterations;
   slow_route.mode = mode;
   if (mode == OWNER_CPU_MODE_DEFERRED) {
-    const threadpool_config_t pool_config = {
+    const threadpool_lf_config_t pool_config = {
+        .struct_size = sizeof(pool_config),
+        .version = SALTS_THREADPOOL_LF_VERSION,
         .num_threads = owner_count,
-        .queue_capacity = OWNER_CPU_DEFERRED_QUEUE_CAPACITY};
-    pool = threadpool_create_with_config(&pool_config);
-    if (pool == NULL) { fprintf(stderr, "benchmark boundary failed at line %d\n", __LINE__); goto cleanup; }
+        .queue_capacity = OWNER_CPU_DEFERRED_QUEUE_CAPACITY,
+        /* Each worker must start its own priming callback before release. */
+        .max_batch = 1u};
+    if (threadpool_create_leader_followers(&pool_config, &pool) != SALTS_OK)
+      { fprintf(stderr, "benchmark boundary failed at line %d\n", __LINE__); goto cleanup; }
     slow_route.pool = pool;
     slow_route.jobs = deferred_jobs;
     slow_route.job_count = OWNER_CPU_DEFERRED_JOBS;
     slow_route.deferred_errors = &deferred_errors;
     for (index = 0u; index < worker_count; ++index)
-      if (threadpool_try_submit(pool, owner_cpu_prime_worker, &primes[index]) != SALTS_OK)
+      if (threadpool_try_submit_task(pool, &(threadpool_task_t){
+              .run = owner_cpu_prime_worker, .arg = &primes[index]}) != SALTS_OK)
         { fprintf(stderr, "benchmark boundary failed at line %d\n", __LINE__); goto cleanup; }
     const uint64_t prime_deadline = monotonic_ms() + OWNER_CPU_TIMEOUT_MS;
     for (index = 0u; index < worker_count; ++index) {
