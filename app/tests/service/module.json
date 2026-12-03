@@ -1,6 +1,7 @@
 {
   "include": [
-    "fixtures/module.json"
+    "fixtures/module.json",
+    "wasm/module.json"
   ],
   "targets": {
     "chttp_application_binding_test": {
@@ -25,27 +26,25 @@
           "chttp_client",
           "chttp_service_cflow_fixture_native",
           "chttp_service_cflow_unsupported_fixture_native",
-          "saltsbase_tinytest",
-          "saltsbase_json",
+          "tinytest",
+          "json_parser",
           "chttp_server",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_cnet",
-          "salts_databind",
+          "jinja",
+          "cnet",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core",
-          "saltsbase_query",
+          "salts",
+          "query_vm",
           "chttp_service_cflow_fixture_idl_codegen",
-          "chttp_service_cflow_unsupported_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "chttp_service_cflow_unsupported_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -74,27 +73,22 @@
           "chttp_client",
           "chttp_worker_body_fixture_native",
           "chttp_service_plugin_probe",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_cnet",
-          "salts_databind",
+          "jinja",
+          "cnet",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core",
-          "chttp_worker_body_fixture_idl_codegen"
-        ],
-        "defines": {
-          "WORKER_BODY_PLUGIN_PATH": "\"$builddir/bin/chttp_worker_body_fixture_plugin.dll\""
-        },
-        "libs": [
-          "ws2_32"
+          "salts",
+          "chttp_worker_body_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -105,6 +99,38 @@
       },
       "runtimeDeps": [
         "chttp_worker_body_fixture_plugin"
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "WORKER_BODY_PLUGIN_PATH": "\"$builddir/plugins/chttp_worker_body_fixture_plugin.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "WORKER_BODY_PLUGIN_PATH": "\"$builddir/plugins/chttp_worker_body_fixture_plugin.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "WORKER_BODY_PLUGIN_PATH": "\"$builddir/plugins/chttp_worker_body_fixture_plugin.dylib\""
+            }
+          }
+        }
       ]
     },
     "chttp_application_output_test": {
@@ -128,30 +154,25 @@
           "chttp_client",
           "chttp_worker_output_fixture_native",
           "chttp_service_plugin_probe",
-          "saltsbase_tinytest",
-          "saltsbase_json",
-          "saltsbase_json_cserde",
+          "tinytest",
+          "json_parser",
+          "json_cserde_adapter",
           "chttp_server",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_cnet",
-          "salts_databind",
+          "jinja",
+          "cnet",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
+          "native_io",
+          "coroutine",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core",
-          "saltsbase_query",
-          "saltsbase_cserde",
-          "chttp_worker_output_fixture_idl_codegen"
-        ],
-        "defines": {
-          "WORKER_OUTPUT_PLUGIN_PATH": "\"$builddir/bin/chttp_worker_output_fixture_plugin.dll\""
-        },
-        "libs": [
-          "ws2_32"
+          "salts",
+          "query_vm",
+          "cserde",
+          "chttp_worker_output_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -162,6 +183,38 @@
       },
       "runtimeDeps": [
         "chttp_worker_output_fixture_plugin"
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "WORKER_OUTPUT_PLUGIN_PATH": "\"$builddir/plugins/chttp_worker_output_fixture_plugin.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "WORKER_OUTPUT_PLUGIN_PATH": "\"$builddir/plugins/chttp_worker_output_fixture_plugin.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "WORKER_OUTPUT_PLUGIN_PATH": "\"$builddir/plugins/chttp_worker_output_fixture_plugin.dylib\""
+            }
+          }
+        }
       ]
     },
     "chttp_application_plugin_test": {
@@ -185,29 +238,24 @@
           "chttp_client",
           "chttp_service_plugin_fixture_native",
           "chttp_service_plugin_probe",
-          "saltsbase_tinytest",
-          "saltsbase_json",
+          "tinytest",
+          "json_parser",
           "chttp_server",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_cnet",
-          "salts_databind",
+          "jinja",
+          "cnet",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core",
-          "saltsbase_query",
-          "chttp_service_plugin_fixture_idl_codegen"
-        ],
-        "defines": {
-          "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/bin/chttp_service_plugin_fixture_plugin.dll\""
-        },
-        "libs": [
-          "ws2_32"
+          "salts",
+          "query_vm",
+          "chttp_service_plugin_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -218,6 +266,38 @@
       },
       "runtimeDeps": [
         "chttp_service_plugin_fixture_plugin"
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/plugins/chttp_service_plugin_fixture_plugin.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/plugins/chttp_service_plugin_fixture_plugin.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/plugins/chttp_service_plugin_fixture_plugin.dylib\""
+            }
+          }
+        }
       ]
     },
     "chttp_service_generated_cflow_http_test": {
@@ -241,25 +321,23 @@
           "chttp_client",
           "chttp_service_cflow_fixture_native",
           "chttp_service_cflow_unsupported_fixture_native",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_cnet",
-          "salts_databind",
+          "jinja",
+          "cnet",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core",
+          "salts",
           "chttp_service_cflow_fixture_idl_codegen",
-          "chttp_service_cflow_unsupported_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "chttp_service_cflow_unsupported_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -283,17 +361,15 @@
         "deps": [
           "chttp_service_generic_fixture_native",
           "cmeta_cmeta",
-          "salts_databind",
+          "data_bind",
           "cmeta_cstl",
-          "saltsbase_cserde",
+          "cserde",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core",
-          "chttp_service_generic_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "native_io",
+          "coroutine",
+          "salts",
+          "chttp_service_generic_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -317,27 +393,28 @@
         "deps": [
           "chttp_app",
           "chttp_server",
-          "salts_cnet",
+          "cnet",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "salts",
+          "platform_sockets"
         ]
       },
       "test": {},
       "when": {
         "native": true
-      }
+      },
+      "runtimeDeps": [
+        "chttp_test_cxx_runtime"
+      ]
     },
     "chttp_service_http_test": {
       "kind": "executable",
@@ -359,29 +436,24 @@
           "chttp_app",
           "chttp_client",
           "chttp_service_plugin_fixture_native",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_cnet",
-          "salts_databind",
+          "jinja",
+          "cnet",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core",
+          "salts",
           "chttp_service_plugin_probe",
           "chttp_service_http_fixture_idl_codegen",
-          "chttp_service_plugin_fixture_idl_codegen"
-        ],
-        "defines": {
-          "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/bin/chttp_service_plugin_fixture_plugin.dll\""
-        },
-        "libs": [
-          "ws2_32"
+          "chttp_service_plugin_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -390,6 +462,38 @@
       },
       "runtimeDeps": [
         "chttp_service_plugin_fixture_plugin"
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/plugins/chttp_service_plugin_fixture_plugin.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/plugins/chttp_service_plugin_fixture_plugin.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "GENERATED_CHTTP_SERVICE_PLUGIN_PATH": "\"$builddir/plugins/chttp_service_plugin_fixture_plugin.dylib\""
+            }
+          }
+        }
       ]
     }
   }

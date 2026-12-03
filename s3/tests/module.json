@@ -23,22 +23,20 @@
           ],
           "deps": [
             "chttp_s3",
-            "saltsbase_tinytest",
+            "tinytest",
             "s3_test_support",
             "chttp_client",
             "chttp_server",
-            "salts_cnet",
-            "salts_databind",
-            "saltsbase_cserde",
+            "cnet",
+            "data_bind",
+            "cserde",
             "cmeta_cstl",
             "cmeta_cflow",
             "cmeta_cmeta",
-            "saltsbase_native_io",
-            "saltsbase_coroutine",
-            "saltsbase_core"
-          ],
-          "libs": [
-            "ws2_32"
+            "native_io",
+            "coroutine",
+            "salts",
+            "platform_sockets"
           ]
         },
         "test": {},
@@ -65,24 +63,25 @@
         "deps": [
           "chttp_s3",
           "chttp_client",
-          "salts_cnet",
-          "salts_databind",
-          "saltsbase_cserde",
+          "cnet",
+          "data_bind",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cflow",
           "cmeta_cmeta",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "native_io",
+          "coroutine",
+          "salts",
+          "platform_sockets"
         ]
       },
       "test": {},
       "when": {
         "native": true
-      }
+      },
+      "runtimeDeps": [
+        "chttp_test_cxx_runtime"
+      ]
     },
     "s3_signer_test": {
       "kind": "executable",
@@ -99,20 +98,18 @@
         ],
         "deps": [
           "chttp_s3",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_client",
-          "salts_cnet",
-          "salts_databind",
-          "saltsbase_cserde",
+          "cnet",
+          "data_bind",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cflow",
           "cmeta_cmeta",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "native_io",
+          "coroutine",
+          "salts",
+          "platform_sockets"
         ]
       },
       "test": {},

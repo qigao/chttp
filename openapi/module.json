@@ -17,54 +17,45 @@
         ],
         "deps": [
           "openapi_generator",
-          "vcpkg_tree_sitter",
-          "saltsbase_yaml_json",
-          "saltsbase_json",
-          "saltsbase_yaml",
-          "saltsbase_query",
-          "salts_databind",
+          "tree-sitter",
+          "cyaml_json_adapter",
+          "json_parser",
+          "cyaml",
+          "query_vm",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
+          "native_io",
+          "coroutine",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core",
-          "saltsbase_cserde"
-        ],
-        "libs": [
-          "ws2_32"
+          "salts",
+          "cserde",
+          "platform_sockets",
+          "chttp_build_flags"
         ]
       },
       "runtimeDeps": [
         "openapi_c"
+      ],
+      "variants": [
+        {
+          "when": {
+            "driver": "msvc"
+          },
+          "private": {
+            "linkFlags": [
+              "/guard:cf"
+            ]
+          }
+        }
       ]
     },
     "openapi_c": {
       "kind": "cmeta_plugin",
       "outputPrefix": "",
-      "preTasks": [
-        {
-          "name": "generate_openapi_c",
-          "tool": "cmake",
-          "args": [
-            "-DOPENAPI_PLUGIN_OUTPUT=$builddir/openapi/generated/c.c",
-            "-P",
-            "$root/openapi/plugins/GenerateLanguage.cmake"
-          ],
-          "inputs": [
-            "$root/openapi/plugins/GenerateLanguage.cmake",
-            "$root/openapi/plugins/language.c.in",
-            "$root/openapi/queries/extract/c.scm",
-            "$root/openapi/queries/extract/c-name.scm"
-          ],
-          "outputs": [
-            "$builddir/openapi/generated/c.c"
-          ]
-        }
-      ],
       "sources": {
         "files": [
-          "$builddir/openapi/generated/c.c"
+          "plugins/c.c"
         ]
       },
       "private": {
@@ -72,8 +63,9 @@
           "include"
         ],
         "deps": [
-          "vcpkg_tree_sitter_c",
-          "vcpkg_tree_sitter"
+          "tree-sitter-c",
+          "tree-sitter",
+          "chttp_build_flags"
         ]
       }
     },
@@ -84,12 +76,12 @@
           "include"
         ],
         "deps": [
-          "vcpkg_tree_sitter",
+          "tree-sitter",
           "cmeta_cmeta",
           "cmeta_cflow",
-          "saltsbase_json",
-          "saltsbase_yaml_json",
-          "salts_databind"
+          "json_parser",
+          "cyaml_json_adapter",
+          "data_bind"
         ]
       },
       "sources": {
@@ -106,9 +98,25 @@
           "src"
         ],
         "deps": [
-          "saltsbase_core"
+          "salts",
+          "chttp_build_flags"
         ]
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "os": [
+              "linux",
+              "android"
+            ]
+          },
+          "private": {
+            "libs": [
+              "dl"
+            ]
+          }
+        }
+      ]
     },
     "openapi_ui_model": {
       "kind": "static",
@@ -136,8 +144,9 @@
         "deps": [
           "chttp_server",
           "cmeta_cmeta",
-          "saltsbase_core",
-          "saltsutils_headers"
+          "salts",
+          "data_bind",
+          "chttp_build_flags"
         ]
       }
     }

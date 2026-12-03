@@ -5,6 +5,8 @@ concurrency:
   group: chttp-sdk-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  SLATE_VERSION: '0.1.26'
   VCPKG_CACHE_VERSION: ${{ vars.VCPKG_CACHE_VERSION }}
   SALTS_BASE_VERSION: ${{ vars.SALTS_BASE_VERSION }}
   CMETA_REF: ${{ vars.CMETA_REF }}
@@ -40,6 +42,10 @@ jobs:
     - uses: actions/setup-python@v5
       with:
         python-version: '3.12'
+    - uses: qigao/salts-base/.github/actions/setup-slate@f136c90bb4c2057e9bc5d6a2415720cd674849d5
+      with:
+        version: ${{ env.SLATE_VERSION }}
+        rid: linux-x64
     - name: Resolve and download exact published inputs
       id: inputs
       shell: pwsh
@@ -53,7 +59,7 @@ jobs:
         $fields | ForEach-Object { "$_=$((Get-Item -LiteralPath "Env:$_").Value)" } | Set-Content .env -Encoding utf8
         Add-Content .env 'VCPKG_CACHE_REPOSITORY_ROOT=build/ci-infrastructure/vcpkg-cache' -Encoding utf8
         Copy-Item .env build/ci-inputs/chttp.env
-        python .github/ci/sdk-inputs.py prepare
+        slate exec sdk-prepare
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - name: Select the published SDK intersection
       id: matrix
@@ -81,11 +87,11 @@ jobs:
         shell: pwsh
     env:
       VCPKG_CACHE_REPOSITORY_ROOT: ${{ github.workspace }}/build/ci-infrastructure/vcpkg-cache
-      QIGAO_PREPARED_INPUTS: ${{ github.workspace }}/build/ci-inputs
-      VCPKG_TARGET_TRIPLET: ${{ matrix.triplet }}
-      CI_PRESET: ${{ matrix.preset }}
-      ANDROID_ABI: ${{ matrix.android_abi }}
-      CMAKE_BUILD_PARALLEL_LEVEL: 3
+      CHTTP_SDK_PROFILE: ${{ matrix.sdk }}
+      SLATE_PRESET: ${{ matrix.preset }}
+      SLATE_PLATFORM: ${{ matrix.platform }}
+      SLATE_COMPILER: ${{ matrix.compiler }}
+      SLATE_BUILD_DIR: out/ci/${{ matrix.sdk }}
     steps:
     - uses: actions/checkout@v4
       with:
@@ -100,16 +106,14 @@ jobs:
       with:
         name: chttp-shared-inputs-${{ github.run_id }}-${{ github.run_attempt }}
         path: build/ci-inputs
-    - uses: actions/checkout@v4
-      with:
-        repository: qigao/salts-utils
-        ref: v${{ env.SALTS_UTILS_VERSION }}
-        path: build/upstream/salts-utils
-        persist-credentials: false
     - uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-    - name: Restore the shared infrastructure snapshot and SDKs
+    - uses: qigao/salts-base/.github/actions/setup-slate@f136c90bb4c2057e9bc5d6a2415720cd674849d5
+      with:
+        version: ${{ env.SLATE_VERSION }}
+        rid: ${{ matrix.test && matrix.platform || 'linux-x64' }}
+    - name: Restore the shared infrastructure snapshot, Base and vcpkg SDKs
       run: |
         Copy-Item build/ci-inputs/chttp.env .env
         New-Item -ItemType Directory -Path $env:VCPKG_CACHE_REPOSITORY_ROOT -Force | Out-Null
@@ -117,28 +121,28 @@ jobs:
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         python build/upstream/cmeta/.github/ci/sdk-inputs.py restore --consumer . --profile '${{ matrix.sdk }}'
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        python .github/ci/sdk-inputs.py restore --profile '${{ matrix.sdk }}'
+    - name: Restore CMeta, CNet and Utils SDKs
+      run: |
+        slate exec sdk-restore
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    - name: Restore declared Android code-generator host SDKs
+    - name: Select the Android NDK host toolchain
       if: '!matrix.test'
       run: |
-        python build/upstream/cmeta/.github/ci/sdk-inputs.py restore --consumer . --profile linux-clang-x64 --prefix HOST_
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        python .github/ci/sdk-inputs.py restore --profile linux-clang-x64 --prefix HOST_
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if (!$env:ANDROID_NDK_HOME) { throw 'ANDROID_NDK_HOME is required' }
+        "ANDROID_NDK_TOOLCHAIN_DIR=$env:ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64" >> $env:GITHUB_ENV
     - name: Restore prepared LLVM-MinGW compiler
       if: matrix.sdk == 'windows-llvm-mingw-x64'
       run: |
-        $lock = Get-Content build/ci-inputs/locks/windows-compiler.json -Raw | ConvertFrom-Json
+        $lock = Get-Content build/ci-inputs/locks/windows-x64-compiler.json -Raw | ConvertFrom-Json
         $payload = [IO.Path]::GetFileNameWithoutExtension(([Uri]$lock.source.url).AbsolutePath)
         python "$env:VCPKG_CACHE_REPOSITORY_ROOT/scripts/restore-native-dependency.py" locked `
-          build/ci-inputs/locks/windows-compiler.json --destination build/ci-llvm-mingw `
+          build/ci-inputs/locks/windows-x64-compiler.json --destination build/ci-llvm-mingw `
           --payload $payload --executable bin/x86_64-w64-mingw32-clang.exe
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         $receipt = Get-Content build/ci-llvm-mingw/receipt.json -Raw | ConvertFrom-Json
         "LLVM_MINGW_ROOT=$($receipt.root)" >> $env:GITHUB_ENV
     - name: Locate Visual Studio developer environment
-      if: runner.os == 'Windows'
+      if: matrix.compiler == 'msvc'
       run: |
         $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
         $root = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -156,59 +160,38 @@ jobs:
       run: |
         python -m pip install -r openapi/tests/requirements-conformance.txt
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    - name: Build the declared CMeta host SDK
-      if: '!matrix.test'
-      run: build/upstream/salts-utils/.github/ci/build-cmeta-sdk.ps1 -Preset llvm-native-release-user -HostSdk
-    - name: Build the declared CMeta target SDK
-      run: build/upstream/salts-utils/.github/ci/build-cmeta-sdk.ps1 -Preset $env:CI_PRESET
-    - name: Configure the complete CHttp graph
+    - name: Build the complete CHttp graph with Slate
       run: |
-        $options = @('--preset', $env:CI_PRESET)
-        if ('${{ matrix.test }}' -eq 'true') {
-          $options += '-DBUILD_BENCHMARK=ON'
-        }
-        if ('${{ matrix.test }}' -eq 'false') {
-          $options += @("-DSaltsUtils_IDLC_EXECUTABLE=$env:HOST_SALTS_UTILS_ROOT/bin/salts-idlc",
-            "-DSaltsUtils_IDLC_HOST_SALTS_BASE_ROOT=$env:HOST_SALTS_BASE_ROOT",
-            "-DSaltsUtils_IDLC_HOST_CMETA_ROOT=$env:HOST_CMETA_ROOT")
-        }
-        if ($IsWindows) { & ./cmake/WithVs.cmd cmake @options }
-        else { cmake @options }
+        slate build --preset $env:SLATE_PRESET --platform $env:SLATE_PLATFORM --compiler $env:SLATE_COMPILER `
+          --build-dir $env:SLATE_BUILD_DIR
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    - name: Build complete graph
-      run: |
-        if ($IsWindows) { & ./cmake/WithVs.cmd cmake --build --preset $env:CI_PRESET }
-        else { cmake --build --preset $env:CI_PRESET }
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    - name: Run formal native CTests
+    - name: Run the formal native Slate tests
       if: matrix.test
       run: |
-        $report = [IO.Path]::GetFullPath("build/$env:CI_PRESET/ctest.xml")
-        $options = @('--preset', $env:CI_PRESET, '--output-on-failure', '--no-tests=error', '--output-junit', $report)
-        if ($IsWindows) { & ./cmake/WithVs.cmd ctest @options }
-        else { ctest @options }
+        slate test --preset $env:SLATE_PRESET --platform $env:SLATE_PLATFORM --compiler $env:SLATE_COMPILER `
+          --build-dir $env:SLATE_BUILD_DIR | Tee-Object -FilePath "$env:SLATE_BUILD_DIR/slate-test.log"
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - name: Install and archive SDK
       run: |
-        if ($IsWindows) { & ./cmake/WithVs.cmd cmake --build --preset "install-$env:CI_PRESET" }
-        else { cmake --build --preset "install-$env:CI_PRESET" }
+        $stage = "$env:SLATE_BUILD_DIR/stage"
+        slate install --preset $env:SLATE_PRESET --platform $env:SLATE_PLATFORM --compiler $env:SLATE_COMPILER `
+          --build-dir $env:SLATE_BUILD_DIR --target chttp_sdk --components runtime,dev --prefix $stage
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         @{schema=1; source=$env:GITHUB_SHA; profile='${{ matrix.sdk }}';
-          preset=$env:CI_PRESET; base_version=$env:SALTS_BASE_VERSION;
+          preset=$env:SLATE_PRESET; triplet='${{ matrix.triplet }}'; base_version=$env:SALTS_BASE_VERSION;
           base=(Get-Content "$env:SALTS_BASE_ROOT/sdk-restore-receipt.json" -Raw | ConvertFrom-Json);
-          cmeta=@{version=$env:CMETA_VERSION; source=$env:CMETA_REF;
-            provision='declared source SDK'; base_version=$env:SALTS_BASE_VERSION};
+          cmeta=(Get-Content "$env:CMETA_ROOT/sdk-restore-receipt.json" -Raw | ConvertFrom-Json);
           cnet=(Get-Content "$env:SALTS_CNET_ROOT/sdk-restore-receipt.json" -Raw | ConvertFrom-Json);
           utils=(Get-Content "$env:SALTS_UTILS_ROOT/sdk-restore-receipt.json" -Raw | ConvertFrom-Json);
           vcpkg_cache_version=$env:VCPKG_CACHE_VERSION; native_tests='${{ matrix.test }}'} |
-          ConvertTo-Json -Depth 5 | Set-Content "build/$env:CI_PRESET/stage/chttp-sdk-manifest.json" -Encoding utf8
-        $archive = [IO.Path]::GetFullPath("build/$env:CI_PRESET/chttp-sdk.tar")
-        tar cf $archive -C "build/$env:CI_PRESET/stage" .
+          ConvertTo-Json -Depth 5 | Set-Content "$stage/chttp-sdk-manifest.json" -Encoding utf8
+        $archive = [IO.Path]::GetFullPath("$env:SLATE_BUILD_DIR/chttp-sdk.tar")
+        tar cf $archive -C $stage .
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - uses: actions/upload-artifact@v4
       with:
         name: chttp-sdk-${{ matrix.sdk }}-${{ github.sha }}
-        path: build/${{ matrix.preset }}/chttp-sdk.tar
+        path: out/ci/${{ matrix.sdk }}/chttp-sdk.tar
         if-no-files-found: error
         compression-level: 0
     - uses: actions/upload-artifact@v4
@@ -216,11 +199,10 @@ jobs:
       with:
         name: chttp-diagnostics-${{ matrix.sdk }}-${{ github.sha }}
         path: |
-          build/${{ matrix.preset }}/CMakeCache.txt
-          build/${{ matrix.preset }}/ctest.xml
-          build/${{ matrix.preset }}/Testing/Temporary
-          build/${{ matrix.preset }}/benchmarks
-          build/${{ matrix.preset }}/CMakeFiles/CMakeConfigureLog.yaml
+          out/ci/${{ matrix.sdk }}/build.ninja
+          out/ci/${{ matrix.sdk }}/compile_commands.json
+          out/ci/${{ matrix.sdk }}/slate-test.log
+          out/ci/${{ matrix.sdk }}/benchmarks
         if-no-files-found: warn
   result:
     name: CHttp CI result

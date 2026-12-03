@@ -1,18 +1,26 @@
 {
   "targets": {
     "chttp_retained_send_contract_test": {
-      "kind": "header_only",
+      "kind": "executable",
       "when": {
         "native": true
       },
-      "test": {
-        "tool": "cmake",
-        "args": [
-          "-DPROJECT_SOURCE_DIR=$root",
-          "-P",
-          "$root/http_client/tests/chttp_retained_send_contract_test.cmake"
+      "sources": {
+        "files": [
+          "../chttp_retained_send_contract_test.cpp"
         ]
-      }
+      },
+      "private": {
+        "deps": [
+          "tinytest"
+        ]
+      },
+      "test": {
+        "workingDirectory": "$root"
+      },
+      "runtimeDeps": [
+        "chttp_test_cxx_runtime"
+      ]
     }
   }
 }

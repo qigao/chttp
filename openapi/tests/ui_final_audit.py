@@ -1,5 +1,6 @@
 """Machine-check final OpenAPI UI cleanup and generic Web dependency boundaries."""
 from pathlib import Path
+import json
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -8,11 +9,12 @@ OPENAPI = ROOT / "openapi"
 def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
 
-def link_block(text, target):
-    block = re.search(r"target_link_libraries\(\s*" + re.escape(target) +
-                      r"\s[^)]*\)", text)
-    assert block is not None, f"missing target_link_libraries for {target}"
-    return block.group(0)
+def targets(directory):
+    return json.loads(read(f"{directory}/module.json"))["targets"]
+
+
+def links(target):
+    return set(target.get("public", {}).get("deps", [])) | set(target.get("private", {}).get("deps", []))
 
 removed = [
     "openapi/ui/app.js",
@@ -55,11 +57,9 @@ for generic_api in (
 ):
     assert generic_api in server, f"OpenAPI UI does not use generic Web API: {generic_api}"
 
-openapi_cmake = read("openapi/CMakeLists.txt")
-generator_links = link_block(openapi_cmake, "openapi_generator")
-assert "Jinja" not in generator_links and "HTMX" not in generator_links
-assert "openapi_ui_renderer" not in openapi_cmake
-assert "Salts::JinjaCMeta" not in openapi_cmake
+openapi_targets = targets("openapi")
+assert "openapi_ui_renderer" not in openapi_targets
+assert all("jinja" not in links(target) for target in openapi_targets.values())
 
 for path in list((OPENAPI / "src").rglob("*.c")) + \
             list((OPENAPI / "include").rglob("*.h")) + \
@@ -67,18 +67,10 @@ for path in list((OPENAPI / "src").rglob("*.c")) + \
     source = path.read_text(encoding="utf-8")
     assert "jinja_cmeta" not in source, f"direct Jinja ownership remains: {path}"
 
-server_cmake = read("http_server/CMakeLists.txt")
-server_links = link_block(server_cmake, "chttp_server")
-assert "Jinja" not in server_links and "HTMX" not in server_links
+assert "jinja" not in links(targets("http_server")["chttp_server"])
+ui_server_links = links(targets("openapi/examples")["openapi_ui_server"])
+assert "chttp_app" in ui_server_links
+assert ui_server_links.isdisjoint({"openapi_ui_renderer", "jinja"})
+assert "jinja" in links(targets("app")["chttp_app"])
 
-examples_cmake = read("openapi/examples/CMakeLists.txt")
-ui_server_links = link_block(examples_cmake, "openapi_ui_server")
-assert "CHttp::App" in ui_server_links
-assert "openapi_ui_renderer" not in ui_server_links
-assert "Salts::JinjaCMeta" not in ui_server_links
-
-app_cmake = read("app/CMakeLists.txt")
-app_links = link_block(app_cmake, "chttp_app")
-assert "Salts::JinjaCMeta" in app_links
-
-print("OpenAPI final cleanup and CHttp::App dependency audit passed")
+print("OpenAPI final cleanup and chhttp_app dependency audit passed")

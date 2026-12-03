@@ -26,16 +26,17 @@
           "http"
         ],
         "deps": [
-          "vcpkg_llhttp",
-          "salts_cnet",
-          "saltsbase_core",
+          "llhttp",
+          "cnet",
+          "salts",
           "cmeta_cflow",
           "cmeta_cmeta",
-          "saltsbase_cserde",
-          "saltsbase_json_cserde",
-          "saltsbase_json",
+          "cserde",
+          "json_cserde_adapter",
+          "json_parser",
           "chttp_cjwt",
-          "chttp_digest"
+          "chttp_digest",
+          "chttp_build_flags"
         ]
       }
     },
@@ -54,12 +55,26 @@
       "private": {
         "deps": [
           "salts_crypto",
-          "saltsbase_core"
-        ],
-        "flags": [
-          "-fvisibility=hidden"
+          "salts",
+          "chttp_build_flags"
         ]
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "driver": [
+              "clang",
+              "gcc",
+              "llvm-mingw"
+            ]
+          },
+          "private": {
+            "flags": [
+              "-fvisibility=hidden"
+            ]
+          }
+        }
+      ]
     }
   }
 }

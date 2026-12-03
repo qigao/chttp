@@ -20,20 +20,18 @@
         "deps": [
           "chttp_server",
           "chttp_client",
-          "salts_databind",
+          "data_bind",
           "cmeta_cmeta",
-          "saltsbase_tinytest",
+          "tinytest",
           "cmeta_cstl",
           "cmeta_cflow",
-          "salts_cnet",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
-          "saltsbase_core",
-          "chttp_rpc_service_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "cnet",
+          "native_io",
+          "coroutine",
+          "cserde",
+          "salts",
+          "chttp_rpc_service_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -57,24 +55,25 @@
         "deps": [
           "chttp_server",
           "chttp_client",
-          "salts_cnet",
-          "salts_databind",
-          "saltsbase_cserde",
+          "cnet",
+          "data_bind",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cflow",
           "cmeta_cmeta",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "native_io",
+          "coroutine",
+          "salts",
+          "platform_sockets"
         ]
       },
       "test": {},
       "when": {
         "native": true
-      }
+      },
+      "runtimeDeps": [
+        "chttp_test_cxx_runtime"
+      ]
     },
     "chttp_rpc_service_test": {
       "kind": "executable",
@@ -93,24 +92,19 @@
         "deps": [
           "chttp_server",
           "chttp_client",
-          "salts_databind",
+          "data_bind",
           "cmeta_plugin",
-          "saltsbase_tinytest",
+          "tinytest",
           "cmeta_cstl",
           "cmeta_cflow",
-          "salts_cnet",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "cnet",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cmeta",
-          "saltsbase_core",
-          "chttp_rpc_service_fixture_idl_codegen"
-        ],
-        "defines": {
-          "HTTP_RPC_GENERATION_PLUGIN_PATH": "\"$builddir/bin/libchttp_rpc_generation_dso.dll\""
-        },
-        "libs": [
-          "ws2_32"
+          "salts",
+          "chttp_rpc_service_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -119,6 +113,48 @@
       },
       "runtimeDeps": [
         "chttp_rpc_generation_dso"
+      ],
+      "variants": [
+        {
+          "when": {
+            "driver": "llvm-mingw"
+          },
+          "private": {
+            "defines": {
+              "HTTP_RPC_GENERATION_PLUGIN_PATH": "\"$builddir/bin/libchttp_rpc_generation_dso.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "driver": "msvc"
+          },
+          "private": {
+            "defines": {
+              "HTTP_RPC_GENERATION_PLUGIN_PATH": "\"$builddir/bin/chttp_rpc_generation_dso.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "HTTP_RPC_GENERATION_PLUGIN_PATH": "\"$builddir/lib/libchttp_rpc_generation_dso.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "HTTP_RPC_GENERATION_PLUGIN_PATH": "\"$builddir/lib/libchttp_rpc_generation_dso.dylib\""
+            }
+          }
+        }
       ]
     }
   }

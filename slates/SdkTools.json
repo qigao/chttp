@@ -1,0 +1,86 @@
+{
+  "tools": {
+    "slate": {
+      "program": "slate"
+    },
+    "release-policy": {
+      "tool": "python",
+      "args": ["-B", "$root/.github/ci/sdk-inputs.py"],
+      "env": {
+        "VCPKG_CACHE_VERSION": "${env:VCPKG_CACHE_VERSION}",
+        "SALTS_BASE_VERSION": "${env:SALTS_BASE_VERSION}",
+        "CMETA_VERSION": "${env:CMETA_VERSION}",
+        "CMETA_REF": "${env:CMETA_REF}",
+        "SALTS_CNET_VERSION": "${env:SALTS_CNET_VERSION}",
+        "SALTS_UTILS_VERSION": "${env:SALTS_UTILS_VERSION}"
+      }
+    },
+    "sdk-prepare": {
+      "steps": [
+        {
+          "tool": "slate",
+          "args": ["fs", "mkdir", "$root/build/ci-inputs/chttp-sdks"]
+        },
+        {
+          "program": "gh",
+          "args": ["release", "download", "v${env:CMETA_VERSION}", "--repo", "qigao/cmeta", "--pattern", "cmeta-${env:CMETA_VERSION}-manifest.json", "--output", "$root/build/ci-inputs/chttp-sdks/cmeta-manifest.json", "--clobber"]
+        },
+        {
+          "program": "gh",
+          "args": ["release", "download", "v${env:SALTS_CNET_VERSION}", "--repo", "qigao/salts-cnet", "--pattern", "salts-cnet-${env:SALTS_CNET_VERSION}-manifest.json", "--output", "$root/build/ci-inputs/chttp-sdks/salts-cnet-manifest.json", "--clobber"]
+        },
+        {
+          "program": "gh",
+          "args": ["release", "download", "v${env:SALTS_UTILS_VERSION}", "--repo", "qigao/salts-utils", "--pattern", "salts-utils-${env:SALTS_UTILS_VERSION}-manifest.json", "--output", "$root/build/ci-inputs/chttp-sdks/salts-utils-manifest.json", "--clobber"]
+        },
+        {
+          "tool": "release-policy",
+          "args": ["qualify"]
+        },
+        {
+          "program": "curl",
+          "cwd": "$root/build/ci-inputs/chttp-sdks",
+          "args": ["--fail-early", "--fail", "--proto", "=https", "--proto-redir", "=https", "--location", "--silent", "--show-error", "--remove-on-error", "--create-dirs", "--config", "download.curl"]
+        },
+        {
+          "tool": "slate",
+          "args": ["fs", "sha256", "--check", "--dir", "$root/build/ci-inputs/chttp-sdks", "$root/build/ci-inputs/chttp-sdks/archives.sha256"]
+        }
+      ]
+    },
+    "sdk-restore": {
+      "steps": [
+        {
+          "tool": "slate",
+          "args": ["fs", "sha256", "--check", "--dir", "$root/build/ci-inputs/chttp-sdks", "$root/build/ci-inputs/chttp-sdks/${env:CHTTP_SDK_PROFILE}.sha256"]
+        },
+        {
+          "tool": "release-policy",
+          "args": ["check-inputs", "--profile", "${env:CHTTP_SDK_PROFILE}"],
+          "env": {
+            "SALTS_BASE_ROOT": "${envPath:SALTS_BASE_ROOT}"
+          }
+        },
+        {
+          "tool": "slate",
+          "args": ["fs", "unpack", "$root/build/ci-inputs/chttp-sdks/${env:CHTTP_SDK_PROFILE}/cmeta.tar", "$root/build/dependencies/cmeta-${env:CMETA_VERSION}-${env:CHTTP_SDK_PROFILE}"]
+        },
+        {
+          "tool": "slate",
+          "args": ["fs", "unpack", "$root/build/ci-inputs/chttp-sdks/${env:CHTTP_SDK_PROFILE}/salts-cnet.tar", "$root/build/dependencies/salts-cnet-${env:SALTS_CNET_VERSION}-${env:CHTTP_SDK_PROFILE}"]
+        },
+        {
+          "tool": "slate",
+          "args": ["fs", "unpack", "$root/build/ci-inputs/chttp-sdks/${env:CHTTP_SDK_PROFILE}/salts-utils.tar", "$root/build/dependencies/salts-utils-${env:SALTS_UTILS_VERSION}-${env:CHTTP_SDK_PROFILE}"]
+        },
+        {
+          "tool": "release-policy",
+          "args": ["receipts", "--profile", "${env:CHTTP_SDK_PROFILE}"],
+          "env": {
+            "SALTS_BASE_ROOT": "${envPath:SALTS_BASE_ROOT}"
+          }
+        }
+      ]
+    }
+  }
+}

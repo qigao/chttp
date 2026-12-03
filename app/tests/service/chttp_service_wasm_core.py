@@ -136,8 +136,8 @@ module = (
     + codes
 )
 
-if len(sys.argv) != 2:
-    raise SystemExit("usage: chttp_service_wasm_core.py <output.wasm>")
-path = Path(sys.argv[1])
+path, header = map(Path, sys.argv[1:])
 path.parent.mkdir(parents=True, exist_ok=True)
 path.write_bytes(module)
+component = path.with_name("chttp_service_wasm.wasm").as_posix()
+header.write_text(f'#define GENERATED_CHTTP_SERVICE_WASM_PATH "{component}"\n', encoding="utf-8")

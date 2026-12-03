@@ -19,19 +19,17 @@
         "deps": [
           "chttp_client",
           "chttp_server",
-          "saltsbase_tinytest",
-          "salts_cnet",
-          "salts_databind",
-          "saltsbase_cserde",
+          "tinytest",
+          "cnet",
+          "data_bind",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cflow",
           "cmeta_cmeta",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "native_io",
+          "coroutine",
+          "salts",
+          "platform_sockets"
         ]
       },
       "test": {},

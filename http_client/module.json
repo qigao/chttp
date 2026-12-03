@@ -5,17 +5,16 @@
   "targets": {
     "chttp_client": {
       "kind": "shared",
-      "outputPrefix": "lib",
       "public": {
         "includeDirs": [
           "include",
           "../http_common/include"
         ],
         "deps": [
-          "salts_cnet",
+          "cnet",
           "cmeta_cmeta",
-          "saltsbase_cserde",
-          "salts_databind"
+          "cserde",
+          "data_bind"
         ]
       },
       "sources": {
@@ -47,34 +46,25 @@
           "../vendor/cjwt/include"
         ],
         "deps": [
-          "vcpkg_llhttp",
+          "llhttp",
           "cmeta_cflow",
-          "saltsbase_uri",
-          "saltsbase_json",
-          "saltsbase_json_cserde",
+          "uri_parser",
+          "json_parser",
+          "json_cserde_adapter",
           "chttp_cjwt",
           "chttp_digest",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
+          "native_io",
+          "coroutine",
           "cmeta_cstl",
-          "saltsbase_query",
+          "query_vm",
           "salts_crypto",
-          "saltsbase_asn1",
-          "saltsbase_core",
-          "saltsbase_simd",
-          "chttp_common"
-        ],
-        "libs": [
-          "bcrypt",
-          "ws2_32",
-          "crypt32"
-        ],
-        "linkFlags": [
-          "-Wl,--export-all-symbols",
-          "-Wl,--whole-archive,-lchttp_common,--no-whole-archive"
-        ],
-        "libDirs": [
-          "$builddir/lib"
+          "asn1",
+          "salts",
+          "simd",
+          "chttp_common",
+          "platform_sockets",
+          "platform_crypto",
+          "chttp_build_flags"
         ]
       },
       "install": {
@@ -88,7 +78,70 @@
             "to": "include"
           }
         ]
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "driver": "llvm-mingw"
+          },
+          "private": {
+            "libs": ["$moduledir/chttp_client.def"],
+            "linkFlags": [
+              "-Wl,--exclude-all-symbols",
+              "-Wl,--whole-archive,lib/libchttp_common.a,--no-whole-archive"
+            ]
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "linkFlags": [
+              "-Wl,-force_load,lib/libchttp_common.a"
+            ]
+          }
+        },
+        {
+          "when": {
+            "os": [
+              "linux",
+              "android"
+            ]
+          },
+          "private": {
+            "linkFlags": [
+              "-Wl,--whole-archive,lib/libchttp_common.a,--no-whole-archive"
+            ]
+          }
+        },
+        {
+          "when": {
+            "driver": "msvc"
+          },
+          "private": {
+            "linkFlags": [
+              "/WHOLEARCHIVE:lib/chttp_common.lib",
+              "/DEF:exports/chttp_client/chttp_client.def"
+            ],
+            "includeDirs": [
+              "$builddir/exports/chttp_client"
+            ]
+          },
+          "preTasks": [
+            {
+              "name": "windows_exports",
+              "builtin": "copy_if_different",
+              "inputs": [
+                "chttp_client.def"
+              ],
+              "outputs": [
+                "$builddir/exports/chttp_client/chttp_client.def"
+              ]
+            }
+          ]
+        }
+      ]
     }
   }
 }

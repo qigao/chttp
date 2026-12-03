@@ -24,10 +24,10 @@
         ],
         "deps": [
           "chttp_server",
-          "saltsbase_core",
+          "salts",
           "chttp_client",
           "cmeta_cmeta",
-          "saltsutils_headers"
+          "data_bind"
         ]
       },
       "testOnly": true,

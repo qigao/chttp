@@ -1,17 +1,22 @@
 {
   "targets": {
     "chttp_web_form_plan_boundary_contract": {
-      "kind": "header_only",
+      "kind": "executable",
       "when": {
         "native": true
       },
-      "test": {
-        "tool": "cmake",
-        "args": [
-          "-DFORM_PLAN_SOURCE=$root/app/src/chttp_web_form_plan.c",
-          "-P",
-          "$root/app/tests/web/chttp_web_form_plan_contract_test.cmake"
+      "sources": {
+        "files": [
+          "../chttp_web_form_plan_contract_test.c"
         ]
+      },
+      "private": {
+        "deps": [
+          "tinytest"
+        ]
+      },
+      "test": {
+        "workingDirectory": "$root"
       }
     },
     "chttp_web_http_test": {

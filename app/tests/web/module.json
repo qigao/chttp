@@ -21,23 +21,21 @@
         "deps": [
           "chttp_app",
           "chttp_client",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cflow",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "salts_cnet",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core",
-          "saltsbase_cserde"
-        ],
-        "libs": [
-          "ws2_32"
+          "cnet",
+          "native_io",
+          "coroutine",
+          "salts",
+          "cserde",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -62,23 +60,21 @@
         "deps": [
           "chttp_app",
           "chttp_client",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cflow",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "salts_cnet",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core",
-          "saltsbase_cserde"
-        ],
-        "libs": [
-          "ws2_32"
+          "cnet",
+          "native_io",
+          "coroutine",
+          "salts",
+          "cserde",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -101,23 +97,21 @@
         ],
         "deps": [
           "chttp_app",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
-          "salts_cnet",
+          "cnet",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "salts",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -142,23 +136,21 @@
         "deps": [
           "chttp_app",
           "chttp_client",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cflow",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "salts_cnet",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core",
-          "saltsbase_cserde"
-        ],
-        "libs": [
-          "ws2_32"
+          "cnet",
+          "native_io",
+          "coroutine",
+          "salts",
+          "cserde",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -183,24 +175,22 @@
         "deps": [
           "chttp_app",
           "chttp_web_form_plan_fixture_native",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
-          "salts_cnet",
+          "cnet",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cstl",
-          "saltsbase_cserde",
+          "cserde",
           "cmeta_cflow",
           "cmeta_cmeta",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core",
-          "chttp_web_form_plan_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "native_io",
+          "coroutine",
+          "salts",
+          "chttp_web_form_plan_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -223,23 +213,21 @@
         ],
         "deps": [
           "chttp_app",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
-          "salts_cnet",
+          "cnet",
           "cmeta_ace",
-          "salts_databind",
+          "data_bind",
           "cmeta_cstl",
-          "saltsbase_cserde",
+          "cserde",
           "cmeta_plugin",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "salts_jinja",
+          "native_io",
+          "coroutine",
+          "jinja",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "salts",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -264,23 +252,21 @@
         "deps": [
           "chttp_app",
           "chttp_client",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cflow",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "salts_cnet",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core",
-          "saltsbase_cserde"
-        ],
-        "libs": [
-          "ws2_32"
+          "cnet",
+          "native_io",
+          "coroutine",
+          "salts",
+          "cserde",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -303,23 +289,21 @@
         ],
         "deps": [
           "chttp_app",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
-          "salts_cnet",
+          "cnet",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "salts",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -342,23 +326,21 @@
         ],
         "deps": [
           "chttp_app",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
-          "salts_cnet",
+          "cnet",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "salts",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -383,23 +365,21 @@
         "deps": [
           "chttp_app",
           "chttp_client",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cflow",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "salts_cnet",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core",
-          "saltsbase_cserde"
-        ],
-        "libs": [
-          "ws2_32"
+          "cnet",
+          "native_io",
+          "coroutine",
+          "salts",
+          "cserde",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -424,23 +404,21 @@
         "deps": [
           "chttp_app",
           "chttp_client",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cflow",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "salts_cnet",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core",
-          "saltsbase_cserde"
-        ],
-        "libs": [
-          "ws2_32"
+          "cnet",
+          "native_io",
+          "coroutine",
+          "salts",
+          "cserde",
+          "platform_sockets"
         ]
       },
       "test": {
@@ -465,23 +443,21 @@
         ],
         "deps": [
           "chttp_app",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
-          "salts_cnet",
+          "cnet",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "salts",
+          "platform_sockets"
         ]
       },
       "test": {},
@@ -504,23 +480,21 @@
         ],
         "deps": [
           "chttp_app",
-          "saltsbase_tinytest",
+          "tinytest",
           "chttp_server",
-          "salts_cnet",
+          "cnet",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
-          "salts_databind",
+          "jinja",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "salts",
+          "platform_sockets"
         ]
       },
       "test": {},

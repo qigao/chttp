@@ -49,23 +49,10 @@ The dependency direction is deliberate:
 
 ## Package use
 
-The installed CMake package exports one `CHttp::App` shared-library target.
-Service and Web are capabilities within App, not separate libraries or build
-targets. See the [merge and migration decision](../README.md#app-entry-point).
-
-```cmake
-cmake_minimum_required(VERSION 3.25)
-project(my_web_app LANGUAGES C)
-
-find_package(SaltsBase CONFIG REQUIRED PATHS "$ENV{SALTS_BASE_ROOT}" NO_DEFAULT_PATH)
-find_package(CMeta CONFIG REQUIRED PATHS "$ENV{CMETA_ROOT}" NO_DEFAULT_PATH)
-find_package(SaltsCNet CONFIG REQUIRED PATHS "$ENV{SALTS_CNET_ROOT}" NO_DEFAULT_PATH)
-find_package(SaltsUtils CONFIG REQUIRED PATHS "$ENV{SALTS_UTILS_ROOT}" NO_DEFAULT_PATH)
-find_package(Chttp CONFIG REQUIRED PATHS "$ENV{CHTTP_ROOT}" NO_DEFAULT_PATH)
-
-add_executable(my_web_app main.c)
-target_link_libraries(my_web_app PRIVATE CHttp::App)
-```
+Import `share/slate/chttp_app/pkg.json` from the installed CHttp SDK using
+`libraries` in `slate.json`. Add `chttp_app` to your target's `deps`.
+Service and Web share the App library. See the
+[SDK import example](../README.md#using-the-installed-sdk).
 
 Applications include the public entry point:
 
@@ -75,8 +62,7 @@ Applications include the public entry point:
 
 App initialization, parsing, validation, uploads, generated MethodPlan,
 deferred execution and DSO behavior are verified by the formal integration
-tests under `app/tests/service` and `app/tests/web`. Use the root user preset
-and CTest entries described in [the build guide](../cmake/BUILD.md).
+tests under `app/tests/service` and `app/tests/web`. Use the native Slate tests described in the [build guide](../docs/BUILD.md).
 
 ## Application, Controller and Service
 
@@ -349,14 +335,13 @@ principal autoescape, and CSRF-protected logout.
 Build and run it interactively:
 
 ```text
-cmake --build build/linux-gcc-debug --target chttp_web_authenticated_app_example
-build/linux-gcc-debug/bin/chttp_web_authenticated_app_example
+slate run --preset debug-tests --compiler gcc --target chttp_web_authenticated_app_example
 ```
 
 The same executable has a deterministic qualification mode:
 
 ```text
-build/linux-gcc-debug/bin/chttp_web_authenticated_app_example --self-test
+slate run --preset debug-tests --compiler gcc --target chttp_web_authenticated_app_example -- --self-test
 ```
 
 That mode drives a real CHTTP client through H1 and H2 and verifies stale
@@ -384,12 +369,11 @@ of the normal example build and must remain independently compilable.
 | `chttp_web_form_upload_example.c` | Structured validation, ordinary + HTMX error UX, multipart upload staging, Session CSRF, flash/redirect success, hostile metadata escaping |
 | `chttp_web_authenticated_app.c` | Complete browser-authenticated flow: login, Session regeneration, principal/authz middleware, safe return targets, asset mount, Jinja full-page/fragment rendering, logout, stale-cookie and autoescape qualification |
 
-Configure with examples enabled and build the desired target:
+Build the examples and run the native test suite.
 
-```text
-cmake --preset native-release-user
-cmake --build --preset native-release-user
-ctest --preset native-release-user --no-tests=error
+```sh
+slate build --preset tests
+slate test --preset tests
 ```
 
 The repository presets require the same configured Salts, SaltsUtils, vcpkg,
@@ -694,7 +678,7 @@ reference smoke, full CTest, ASan, UBSan, exact-head clean-source check, and
 the installed-package out-of-tree consumer against current Salts and
 SaltsUtils `master` heads.
 
-The installed consumer uses only:
+The historical CMake consumer used these targets.
 
 ```cmake
 find_package(Chttp CONFIG REQUIRED)

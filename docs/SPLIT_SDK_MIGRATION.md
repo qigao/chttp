@@ -128,7 +128,7 @@ environment/SDK pair, followed by a fresh configure and rebuild. Never mix an
 old monolithic SDK into the new roots, alter an existing release archive, or
 reuse binaries from an incompatible compiler/profile.
 
-## Plain CMake and current SDK composition
+## Plain CMake and the 0.1.2 SDK composition before the Slate cutover
 
 CMake resolves explicit SDK roots without upstream version arguments. Project
 version metadata remains ordinary CMake package metadata; shared targets have no
@@ -136,10 +136,10 @@ VERSION/SOVERSION properties. GNUInstallDirs, exported targets and the existing
 source/target helpers follow SaltsCNet's CMake layout. Installed consumers load
 the selected upstream packages before Chttp; ChttpConfig only imports targets.
 
-The selected composition is Base 0.1.8, SaltsCNet 0.1.16, Utils 0.1.6 and CMeta
-0.1.8 at ref fc4427f0e3f23487c34f1f5d595f96e605ba0191. Utils declares the CMeta
-source SDK build against Base 0.1.8; its release helper is the primary target/host
-SDK flow. The published CMeta 0.1.8 binaries have that same Base 0.1.8 composition,
+The selected composition is Base 0.1.16, SaltsCNet 0.1.28, Utils 0.1.15 and CMeta
+0.1.14 at ref cd8d0a17f0f7bdd760e42444e5fe68f0343656d8. Utils declares the CMeta
+source SDK build against Base 0.1.16; its release helper is the primary target/host
+SDK flow. The published CMeta 0.1.14 binaries have that same Base 0.1.16 composition,
 including bounded asynchronous IOCP FLUSH for HTTP file commits.
 Restoration still verifies original release manifests, producer/tree identity,
 asset size and SHA-256 before extraction. Product configuration performs no SDK
@@ -150,3 +150,27 @@ at the maintainer's request. Product distribution uses CMake install trees.
 No historical release workflow or NuGet publication is restored. Changes to SDK
 filenames require a clean install prefix and downstream rebuild; rollback uses
 an explicitly selected previous source/SDK composition.
+
+## Slate build cutover
+
+CHttp moved its existing module targets, generated fixtures and release CI to
+one Slate graph. Keeping two graphs would duplicate the platform, code
+generation and test settings. Slate drives Ninja, discovers each module's
+tests, and installs the `chttp_sdk` target with component `pkg.json` and
+pkg-config metadata.
+
+The Windows naming template preserves the LLVM-MinGW `libchttp_*.dll` prefix
+and MSVC `chttp_*.dll` names. Both toolchains use the module export lists
+for CHttp entry points. Client and Server still link the whole common
+HTTP and RPC archive. The four shared libraries and the static cjwt library
+share the same SDK version and toolchain selection.
+
+CI consumes the published CMeta 0.1.14 SDK with the source ref declared by
+SaltsUtils. It checks the producer, digest, cache version and exact restored
+Base SDK before building CHttp. The immutable upstream Python SDK helper keeps
+using the triplet and tool locks under `slates/dependencies/`.
+
+Install into a fresh prefix and point downstream Slate projects to the new SDK
+manifest. For rollback, use the previous CHttp revision and the matching
+install tree and SDK inputs in a separate build directory.
+[Build and migration commands](BUILD.md)

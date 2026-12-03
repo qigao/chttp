@@ -105,7 +105,7 @@ buffer budget 分配和复制，最后重新检查 shutdown 并 publish。分配
 
 现有 `chttp_server_ws_owner_benchmark` 可用 `CHTTP_OWNER_WS_WRITER=legacy|dedicated`
 选择 writer，JSON measurement 的 `writer_policy` 防止混淆两种路径。启用
-`BUILD_BENCHMARKS` 后通过 CTest 的同名 `_legacy` / `_dedicated` 测试运行；记录
+`benchmark` preset 后通过 Slate 的同名 `_legacy` / `_dedicated` 测试运行；记录
 1/2/4 owner、WS/WSS、16/32/64 KiB、callback echo/captured push 的吞吐、CPU 和分位
 延迟。验证脚本拒绝将两种 writer 混入一个统计组。它不覆盖慢消费者混合、空闲大容量
 或全部分配成本，因此不能据一次运行宣称普遍性能收益。
@@ -131,16 +131,15 @@ macOS 使用 Mach `THREAD_BASIC_INFO`。采样期间 owner 必须存活；不以
 历史吞吐和延迟字段仍是各自运行的测量结果。其他仍使用 `clock()` 的 HTTP/H2
 benchmark 尚未迁移，其 CPU 字段也不能作为服务端 CPU 证据。
 
-Windows Clang Release 的复验入口（SDK 环境与主构建一致，在 VsDevCmd 环境执行）：
+Windows LLVM-MinGW 使用同一组 SDK 编译并验证。
 
 ```powershell
-cmake --preset win-clang-release-user -DBUILD_BENCHMARKS=ON
-cmake --build --preset win-clang-release-user --parallel 4
-ctest --preset win-clang-release-user -LE '^$' -L benchmark -V
-ctest --preset win-clang-release-user --output-on-failure
+slate build --preset benchmark
+slate test --preset benchmark --label benchmark
+slate test --preset tests
 ```
 
-普通 test preset 排除 `benchmark` 标签；第三条命令显式覆盖该过滤器，仅运行
+`tests` preset 运行常规测试。`--label benchmark` 选择
 benchmark。CI 继续使用配置选项分离测试与 benchmark 构建。
 
 2026-10-10，Windows IOCP、Clang Release、上述 rc.2 SDK 配对的未提交工作树：
@@ -200,7 +199,7 @@ $env:CHTTP_OWNER_WS_LARGE_MESSAGES = '20000'
 $env:CHTTP_OWNER_WS_WARMUP = '32'
 1..3 | ForEach-Object {
   foreach ($writer in @('dedicated', 'legacy')) {
-    ctest --preset win-clang-release-user -LE '^$' -R "^chttp_server_ws_owner_benchmark_${writer}$" -V
+    slate test --preset benchmark --filter "chttp_server_ws_owner_benchmark_${writer}"
     if ($LASTEXITCODE -ne 0) { throw "benchmark failed: $writer" }
   }
 }
@@ -596,8 +595,9 @@ JWT 模式必须先配置已有 JWT validator。issuer 缺失与空串等价；�
 验证覆盖令牌补充/取整、时间倒退、整数极值、容量复用、JWT key 隔离及真实 H1/H2 入场拒绝：
 
 ```powershell
-cmake --build --preset win-release-user
-ctest --preset win-release-user -R "chttp_rate_limit_test|chttp_server_test|chttp_h2_server_test" --output-on-failure
+slate test --preset tests --filter chttp_rate_limit_test
+slate test --preset tests --filter chttp_server_test
+slate test --preset tests --filter chttp_h2_server_test
 ```
 
 ## 静态文件响应
@@ -610,11 +610,10 @@ ctest --preset win-release-user -R "chttp_rate_limit_test|chttp_server_test|chtt
 
 ## Inline/deferred CPU benchmark (#215)
 
-Enable the existing `BUILD_BENCHMARK` option when configuring the selected user
-preset, build the complete graph, then run its formal CTest entry:
+Use the benchmark preset and filter by the formal test name.
 
 ```sh
-ctest --preset native-release-user --output-on-failure -R '^chttp_server_owner_handler_cpu_benchmark$'
+slate test --preset benchmark --filter chttp_server_owner_handler_cpu_benchmark
 ```
 
 The driver retains three repetitions (90 measurement rows) for nominal CPU
@@ -622,7 +621,7 @@ budgets 0/50 us/250 us/1 ms/5 ms and 1/2/4 owners. Each repetition calibrates
 one iteration count per budget, reused by both modes and all owner counts.
 Eight fixed connections alternate fast/slow requests; the gate checks actual
 balanced owner leases and route isolation. Raw JSONL, host/compiler and source
-revision metadata go to `build/<preset>/benchmarks/`; dirty trees are marked.
+revision metadata go to `benchmarks/` under the Slate build directory; dirty trees are marked.
 Nominal/calibrated work, latency and throughput are measurements, not guarantees.
 
 Deferred execution uses the published Base threadpool: one worker per owner,
@@ -642,7 +641,7 @@ samples to zero; no wall-clock substitution or positive-CPU assertion is used.
 
 The gate requires complete samples, identical per-repetition A/B work and zero
 admission/terminal errors. It imposes no machine-dependent speed threshold.
-Native CI builds the full benchmark graph and retains raw CTest artifacts.
+Native CI builds the full benchmark graph and archives the raw benchmark output.
 Shared-runner/sanitizer results qualify behavior, not representative performance.
 A production worker/LF decision and admission-contention profiling remain separate
 #215 acceptance. Removing the benchmark does not change runtime APIs or defaults.
@@ -660,5 +659,4 @@ SDKs to hide dependency failures. Historical failing runs remain recorded.
 
 The [native TLS suite](../http_client/tests/chttp_tls_test.c) exercises the
 SaltsCNet TLS path with checked-in X.509 fixtures. Run it with the configured
-profile using `slate test --preset tests --filter chttp_tls_test` or
-`ctest --preset native-release-user --output-on-failure -R "^chttp_tls_test$"`.
+profile using `slate test --preset tests --filter chttp_tls_test`.

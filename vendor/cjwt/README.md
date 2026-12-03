@@ -43,21 +43,17 @@ Otherwise you get a simple C struct to work with in your code.
 ## Dependencies
 
 - `Salts::Crypto`, `Salts::Core`, `Salts::JsonParser`.
-- Tests use `Salts::TinyTest`; all `chttp_cjwt_*` targets run through CTest.
+- Tests use TinyTest and run through the owning Slate module.
 - `tests/generate_salts_vectors.py` uses Python cryptography only to regenerate
-  public, disposable interoperability fixtures. Neither production nor CTest
-  executables require OpenSSL.
+  public, disposable interoperability fixtures. Production and test executables use Salts Crypto.
 
 See [CHTTP provider requirements and validation limits](../../docs/HTTP.md#密码库迁移边界)
 for the matching SDK/overlay versions and remaining security qualification.
 
-With the matching SDK roots and vcpkg-cache profile loaded, use the current
-user preset and CTest suite:
+With the matching SDK roots and vcpkg-cache profile configured, run the cjwt suite.
 
-```powershell
-cmake/WithVs.cmd cmake --preset native-release-user
-cmake/WithVs.cmd cmake --build --preset native-release-user
-cmake/WithVs.cmd ctest --preset native-release-user -R chttp_cjwt --output-on-failure
+```sh
+slate test --preset tests --filter chttp_cjwt
 ```
 
 These internal JOSE capabilities do not broaden Chttp's public HS256-only JWT

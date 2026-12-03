@@ -5,7 +5,6 @@
   "targets": {
     "chttp_s3": {
       "kind": "shared",
-      "outputPrefix": "lib",
       "public": {
         "includeDirs": [
           "include"
@@ -39,29 +38,24 @@
           "../http_common/http"
         ],
         "deps": [
-          "saltsbase_xml",
+          "xml_parser",
           "chttp_digest",
-          "salts_cnet",
-          "salts_databind",
-          "saltsbase_cserde",
+          "cnet",
+          "data_bind",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cflow",
           "cmeta_cmeta",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_query",
+          "native_io",
+          "coroutine",
+          "query_vm",
           "salts_crypto",
-          "saltsbase_asn1",
-          "saltsbase_core",
-          "saltsbase_simd"
-        ],
-        "libs": [
-          "bcrypt",
-          "ws2_32",
-          "crypt32"
-        ],
-        "linkFlags": [
-          "-Wl,--export-all-symbols"
+          "asn1",
+          "salts",
+          "simd",
+          "platform_sockets",
+          "platform_crypto",
+          "chttp_build_flags"
         ]
       },
       "install": {
@@ -71,7 +65,45 @@
             "to": "include"
           }
         ]
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "driver": "llvm-mingw"
+          },
+          "private": {
+            "libs": ["$moduledir/chttp_s3.def"],
+            "linkFlags": [
+              "-Wl,--exclude-all-symbols"
+            ]
+          }
+        },
+        {
+          "when": {
+            "driver": "msvc"
+          },
+          "preTasks": [
+            {
+              "name": "windows_exports",
+              "builtin": "copy_if_different",
+              "inputs": [
+                "chttp_s3.def"
+              ],
+              "outputs": [
+                "$builddir/exports/chttp_s3/chttp_s3.def"
+              ]
+            }
+          ],
+          "private": {
+            "includeDirs": [
+              "$builddir/exports/chttp_s3"
+            ],
+            "linkFlags": [
+              "/DEF:exports/chttp_s3/chttp_s3.def"
+            ]
+          }
+        }
+      ]
     }
   }
 }

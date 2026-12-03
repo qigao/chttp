@@ -27,10 +27,10 @@
             "$root/http_server/tests/rpc_generated/chttp_rpc_service.schema",
             "$root/http_server/tests/rpc_generated/chttp_rpc_service.projection.json",
             "${envPath:SALTS_UTILS_ROOT}/bin/salts-idlc${host:exe}",
-            "${envPath:SALTS_BASE_ROOT}/bin/libsalts.dll",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_guest_adapter.mustache",
             "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_structs.mustache",
-            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache"
+            "${envPath:SALTS_UTILS_ROOT}/bin/templates/c/c_typed_source.mustache",
+            "$root/slates/Tools.json"
           ],
           "outputs": [
             "$builddir/http_server/tests/rpc_generated/chttp_rpc_service_fixture.idl/chttp_rpc_service_native.h",
@@ -41,7 +41,6 @@
     },
     "chttp_rpc_generation_dso": {
       "kind": "shared",
-      "outputPrefix": "lib",
       "sources": {
         "files": [
           "../chttp_rpc_generation_dso.c"
@@ -49,17 +48,15 @@
       },
       "private": {
         "deps": [
-          "salts_databind",
+          "data_bind",
           "cmeta_cstl",
-          "saltsbase_cserde",
+          "cserde",
           "cmeta_cflow",
           "cmeta_cmeta",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core"
-        ],
-        "libs": [
-          "ws2_32"
+          "native_io",
+          "coroutine",
+          "salts",
+          "platform_sockets"
         ]
       },
       "testOnly": true,

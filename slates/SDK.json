@@ -1,0 +1,40 @@
+{
+  "targets": {
+    "chttp_sdk": {
+      "kind": "header_only",
+      "public": {
+        "deps": [
+          "chttp_client",
+          "chttp_server",
+          "chttp_app",
+          "chttp_s3",
+          "chttp_cjwt",
+          "cnet",
+          "cmeta_ace",
+          "cmeta_plugin",
+          "data_bind"
+        ]
+      },
+      "install": {
+        "assets": [
+          {
+            "from": "$root/LICENSE",
+            "to": "share/licenses/Chttp"
+          },
+          {
+            "from": "$root/THIRD_PARTY_NOTICES.md",
+            "to": "share/licenses/Chttp"
+          },
+          {
+            "from": "${envPath:SALTS_BASE_ROOT}/share/licenses",
+            "to": "share/licenses/salts-base"
+          },
+          {
+            "from": "${envPath:SALTS_CNET_ROOT}/share/licenses",
+            "to": "share/licenses/salts-cnet"
+          }
+        ]
+      }
+    }
+  }
+}

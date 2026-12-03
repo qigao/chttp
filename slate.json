@@ -1,17 +1,63 @@
 {
   "include": [
     "slates/Platforms.json",
-    "slates/Tools.json"
+    "slates/Tools.json",
+    "slates/SdkTools.json"
   ],
   "env": [
     "LLVM_MINGW_ROOT",
+    "VSDEVCMD_BAT",
+    "ANDROID_NDK_TOOLCHAIN_DIR",
     "VCPKG_INSTALLED_DIR",
+    "VCPKG_CACHE_REPOSITORY_ROOT",
+    "VCPKG_CACHE_VERSION",
+    "VCPKG_TARGET_TRIPLET",
+    "SALTS_BASE_VERSION",
+    "CMETA_VERSION",
+    "CMETA_REF",
+    "SALTS_CNET_VERSION",
+    "SALTS_UTILS_VERSION",
+    "CHTTP_SDK_PROFILE",
     "SALTS_BASE_ROOT",
     "CMETA_ROOT",
     "SALTS_CNET_ROOT",
-    "SALTS_UTILS_ROOT"
+    "SALTS_UTILS_ROOT",
+    "TURBOWASM_ROOT"
   ],
+  "version": "0.1.2",
   "defaultPreset": "release",
+  "moduleFiles": [
+    "slates/SDK.json"
+  ],
+  "libraries": [
+    "${envPath:SALTS_BASE_ROOT}/share/slate/salts/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/tinytest/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/asn1/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/simd/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/cserde/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/uri_parser/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/json_parser/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/query_vm/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/json_cserde_adapter/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/cyaml/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/cyaml_json_adapter/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/xml_parser/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/datetime_parser/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/coroutine/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/native_io/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/csv_parser/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/salts_parser_regex/pkg.json",
+    "${envPath:SALTS_BASE_ROOT}/share/slate/unicode/pkg.json",
+    "${envPath:CMETA_ROOT}/share/slate/cmeta_cmeta/pkg.json",
+    "${envPath:CMETA_ROOT}/share/slate/cmeta_cstl/pkg.json",
+    "${envPath:CMETA_ROOT}/share/slate/cmeta_plugin/pkg.json",
+    "${envPath:CMETA_ROOT}/share/slate/cmeta_cflow/pkg.json",
+    "${envPath:CMETA_ROOT}/share/slate/cmeta_ace/pkg.json",
+    "${envPath:SALTS_CNET_ROOT}/share/slate/cnet/pkg.json",
+    "${envPath:SALTS_CNET_ROOT}/share/slate/salts_crypto/pkg.json",
+    "${envPath:SALTS_UTILS_ROOT}/share/slate/data_bind/pkg.json",
+    "${envPath:SALTS_UTILS_ROOT}/share/slate/jinja/pkg.json"
+  ],
   "modules": [
     "third_party",
     "vendor/cjwt",
@@ -26,6 +72,7 @@
     "base": {
       "cStd": "c11",
       "cxxStd": "c++17",
+      "templateDir": "slates/templates",
       "tests": false
     },
     "release": {
@@ -58,6 +105,85 @@
       "inherits": "release",
       "config": "benchmark",
       "tests": true
+    },
+    "msvc-release": {
+      "inherits": "release",
+      "targetPlatform": "windows-x64",
+      "toolchain": "msvc-x64",
+      "vsDevCmd": "${envPath:VSDEVCMD_BAT}",
+      "styles": [
+        "msvc-language"
+      ]
+    },
+    "msvc-tests": {
+      "inherits": "msvc-release",
+      "tests": true
+    },
+    "msvc-benchmark": {
+      "inherits": "msvc-tests",
+      "config": "benchmark"
+    },
+    "wasm-tests": {
+      "inherits": "tests",
+      "config": "wasm"
+    },
+    "msvc-wasm-tests": {
+      "inherits": "msvc-tests",
+      "config": "wasm"
+    },
+    "tsan": {
+      "inherits": "debug-tests",
+      "targetPlatform": "linux-x64",
+      "toolchain": "clang-linux-x64",
+      "config": "tsan",
+      "options": {
+        "debugInfo": "full",
+        "sanitizers": "thread"
+      },
+      "flags": [
+        "-fno-omit-frame-pointer"
+      ],
+      "packages": {
+        "vcpkg": {
+          "config": "debug"
+        }
+      }
+    },
+    "asan-ubsan": {
+      "inherits": "debug-tests",
+      "targetPlatform": "linux-x64",
+      "toolchain": "clang-linux-x64",
+      "config": "asan-ubsan",
+      "options": {
+        "optimization": "none",
+        "debugInfo": "full",
+        "sanitizers": "address,undefined"
+      },
+      "flags": [
+        "-fno-omit-frame-pointer"
+      ],
+      "packages": {
+        "vcpkg": {
+          "config": "debug"
+        }
+      }
+    }
+  },
+  "styles": {
+    "msvc-language": {
+      "options": {
+        "cFlags": [
+          "/utf-8",
+          "/experimental:c11atomics"
+        ],
+        "cxxFlags": [
+          "/utf-8",
+          "/permissive-",
+          "/Zc:preprocessor",
+          "/Zc:__cplusplus",
+          "/Zc:externConstexpr"
+        ]
+      }
     }
   }
 }

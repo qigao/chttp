@@ -12,57 +12,47 @@ plugins and CFlow execution; SaltsUtils supplies DataBind, IDL and Jinja.
 
 ## Upstream dependency versions
 
-| Release input | CMake package | SDK root | Responsibility |
-| --- | --- | --- | --- |
-| `SALTS_BASE_VERSION=0.1.8` | `SaltsBase` | `SALTS_BASE_ROOT` | Core, NativeIO, parsers, TinyTest |
-| `CMETA_VERSION=0.1.8` | `CMeta` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
-| `SALTS_CNET_VERSION=0.1.16` | `SaltsCNet` | `SALTS_CNET_ROOT` | CNet and Crypto |
-| `SALTS_UTILS_VERSION=0.1.6` | `SaltsUtils` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
-| `VCPKG_CACHE_VERSION=0.1.3` | preinstalled vcpkg profile | `VCPKG_INSTALLED_DIR` | Third-party packages and compiler contract |
+| Release input | SDK root | Responsibility |
+| --- | --- | --- |
+| `SALTS_BASE_VERSION=0.1.16` | `SALTS_BASE_ROOT` | Core, NativeIO, parsers, TinyTest |
+| `CMETA_VERSION=0.1.14` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
+| `SALTS_CNET_VERSION=0.1.28` | `SALTS_CNET_ROOT` | CNet and Crypto |
+| `SALTS_UTILS_VERSION=0.1.15` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
+| `VCPKG_CACHE_VERSION=0.1.9` | `VCPKG_INSTALLED_DIR` | Third-party packages and compiler contract |
 
-Upstream versions and immutable refs come only from the repository `.env`,
-without the `v` prefix. SDK recovery reads that required file directly; inherited
-version variables cannot override it. CMake receives roots from the explicitly
-loaded environment and does not load dotenv files. Merge [`.env.example`](.env.example)
-into existing machine settings and keep credentials private. Each SDK root must
-match the compiler, architecture, configuration and selected release. Package
-discovery is restricted to those roots. CMake does not take upstream version
-arguments; version variables select SDK restoration only.
+Use [`.env.example`](.env.example) to set the exact upstream versions and refs
+for SDK restoration. Slate reads the SDK roots and toolchain paths from `.env`
+and accepts process environment overrides. Each SDK root must match the selected
+compiler, architecture and instrumentation. The platform and compiler select the
+vcpkg triplet within `VCPKG_INSTALLED_DIR`.
 
-The selected vcpkg profile alone supplies `CMAKE_PREFIX_PATH`, using the existing
-`VCPKG_INSTALLED_DIR`, preset-selected `VCPKG_TARGET_TRIPLET`, and configuration
-subdirectory. First-party packages use explicit required `find_package` calls
-with the SDK roots above. After changing an SDK, compiler or triplet,
-configure explicitly with `cmake --fresh --preset <user-preset>`; normal configure
-does not clear package caches or select another dependency source.
+SaltsUtils 0.1.15 declares CMeta 0.1.14 from immutable ref
+`cd8d0a17f0f7bdd760e42444e5fe68f0343656d8`, built against Base 0.1.16.
+CI restores the published CMeta SDK after matching its source and Base archive
+to that composition. CMeta 0.1.14 supports asynchronous IOCP FLUSH through a
+bounded backend work object.
 
-SaltsUtils 0.1.6 declares CMeta 0.1.8 source SDKs from immutable ref
-`fc4427f0e3f23487c34f1f5d595f96e605ba0191`, built against Base 0.1.8.
-CI reuses that release's `build-cmeta-sdk.ps1` for target and Android host SDKs.
-The matching CMeta 0.1.8 published binary uses the same Base 0.1.8 composition and
-supports asynchronous IOCP FLUSH through a bounded backend work object.
-
-SaltsUtils 0.1.6 supplies IDL generation. `vendor/cjwt` implements JWT/JWE
+SaltsUtils 0.1.15 supplies IDL generation. `vendor/cjwt` implements JWT/JWE
 using the public Salts::Crypto key, signature and symmetric APIs. HTTP and S3
 digest helpers use the same target. CHttp does not compile, discover or link
 cryptographic backends directly.
 
 See [the migration decision and validation record](docs/SPLIT_SDK_MIGRATION.md)
-and [build instructions](cmake/BUILD.md).
+and [build instructions](docs/BUILD.md).
 
 ## Modules
 
-| Module | CMake target | Public entry points |
+| Module | Slate target | Public entry points |
 | --- | --- | --- |
-| App (generated services + server-driven Web) | `CHttp::App` | `<chttp_app/app.h>` |
-| HTTP / RPC client | `CHttp::Client` | `<http_client/http.h>`, `<http_client/rpc.h>` |
-| HTTP / RPC engine primitives | `CHttp::Server` | `<http_server/http.h>`, `<http_server/rpc.h>` |
-| S3 client | `CHttp::S3` | `<s3/s3.h>` |
-| JWT / JWS / JWK / JWE | `CHttp::JWT` (static) | `<cjwt/cjwt.h>` |
+| App (generated services + server-driven Web) | `chttp_app` | `<chttp_app/app.h>` |
+| HTTP / RPC client | `chttp_client` | `<http_client/http.h>`, `<http_client/rpc.h>` |
+| HTTP / RPC engine primitives | `chttp_server` | `<http_server/http.h>`, `<http_server/rpc.h>` |
+| S3 client | `chttp_s3` | `<s3/s3.h>` |
+| JWT / JWS / JWK / JWE | `chttp_cjwt` (static) | `<cjwt/cjwt.h>` |
 
 Client and Server each contain their own RPC-side implementation and link independently. S3 is a separate module built on `CHttp::Client`.
 
-`CHttp::JWT` installs the same cjwt archive used by the HTTP server and links
+`chttp_cjwt` installs the same cjwt archive used by the HTTP server and links
 Salts::Crypto. Applications link this target and include
 `<cjwt/cjwt.h>` from C11 or C++17; private provider headers and targets are not
 part of the SDK. It exposes cjwt's existing algorithms, ownership and error
@@ -148,87 +138,44 @@ widget toolkit.
 
 ## OpenAPI
 
-The optional [OpenAPI generator](openapi/README.md) produces OpenAPI 3.1 documents from C source annotations and supports standard schema constraints.
-
-Enable it with:
-
-```text
-BUILD_OPENAPI=ON
-```
+The [OpenAPI generator](openapi/README.md) produces OpenAPI 3.1 documents from C source annotations. The OpenAPI guide covers generating and serving the example documents.
 
 ## Build and test
 
-After restoring matched SDKs and loading their environment variables:
-
-```powershell
-cmake/WithVs.cmd cmake --fresh --preset native-release-user
-cmake/WithVs.cmd cmake --build --preset native-release-user
-cmake/WithVs.cmd ctest --preset native-release-user --output-on-failure --no-tests=error
-cmake/WithVs.cmd cmake --build --preset install-native-release-user
-```
-
-Windows requires `VSDEVCMD_BAT` and the selected compiler SDK. Linux/macOS use
-`llvm-native-release-user` (or Linux `gcc-release-user`) without the Windows
-wrapper. Every module owns its tests. `BUILD_TESTS` and `BUILD_BENCHMARK` select
-the corresponding complete graphs; examples retain `BUILD_EXAMPLES`.
-
-Linux sanitizer presets select `ENABLE_ASAN`, `ENABLE_UBSAN` and
-`ENABLE_TSAN`; TSan is exclusive with ASan/UBSan. Refresh existing build caches
-with the configure command above after migrating sanitizer option names.
-
-The [split SDK CI](.github/workflows/ci.yml) downloads release inputs once,
-verifies their manifests and SHA-256 digests, and shares locked original blobs
-with the matrix workers. Workers restore the selected profile, build the full
-graph, run native tests through CTest, and install/archive the SDK. Android
-uses a separately restored Linux host `salts-idlc` and its Base/CMeta runtime;
-cross-building and installation do not prove device execution.
-
-The checked-in matrix selects eight profiles: Windows MSVC and LLVM-MinGW x64,
-Linux GCC/Clang x64 plus Clang TSan, macOS ARM64, and Android ARM64/x64. Native
-profiles run formal CTest; Android profiles cross-build and install.
-
-## Build with Slate
-
-[`slate.json`](slate.json) defines a Windows x64 LLVM-MinGW profile using
-the same SDK roots and vcpkg triplet as `llvm-mingw-x64-release-user`.
-Slate reads those inputs directly from the local [`.env`](.env.example).
-Use a Slate CLI with executable task dependency staging and external test
-tool support. Put Ninja and CMake on `PATH`. The formal tests also use
-Python 3 and Node.js. TLS regressions use the installed SaltsCNet and Crypto SDK.
+Install Slate 0.1.26, Ninja and Python 3. Set the matching SDK and compiler
+paths in `.env`. The native OpenAPI tests also require Node.js and
+`openapi/tests/requirements-conformance.txt`.
 
 ```sh
 slate doctor --preset release
 slate build --preset release
-slate build --preset debug
 slate test --preset tests
-slate test --preset benchmark --filter benchmark
-slate build --preset tests --target openapi_examples
+slate test --preset benchmark --label benchmark
+slate install --preset release --target chttp_sdk --components runtime,dev --prefix out/chttp-sdk
 ```
 
-Slate generates Ninja compilation and linking rules. The IDL fixtures use
-the installed `salts-idlc`, and the native build tasks reuse the small CMake
-scripts that render OpenAPI and fixture sources. The tests remain under
-the modules that own them. For the CMake package exports and additional
-platforms, use the CMake presets above.
+Use `msvc-release` and `msvc-tests` for Windows MSVC. On Linux x64 select
+`--compiler clang` or `--compiler gcc`. The macOS ARM64 graph uses Apple Clang.
+Use `--platform android-arm64` or `--platform android-x64` for Android API 26 cross
+builds. Linux Clang also has `tsan` and `asan-ubsan` presets. See the
+[build guide](docs/BUILD.md) for the SDK inputs and matching selectors.
 
-## Using CHTTP from CMake
+## Using the installed SDK
 
-```cmake
-find_package(SaltsBase CONFIG REQUIRED PATHS "$ENV{SALTS_BASE_ROOT}" NO_DEFAULT_PATH)
-find_package(CMeta CONFIG REQUIRED PATHS "$ENV{CMETA_ROOT}" NO_DEFAULT_PATH)
-find_package(SaltsCNet CONFIG REQUIRED PATHS "$ENV{SALTS_CNET_ROOT}" NO_DEFAULT_PATH)
-find_package(SaltsUtils CONFIG REQUIRED PATHS "$ENV{SALTS_UTILS_ROOT}" NO_DEFAULT_PATH)
-find_package(Chttp CONFIG REQUIRED
-  PATHS "$ENV{CHTTP_ROOT}"
-  NO_DEFAULT_PATH)
+Declare the installed package in the consuming project's `slate.json`. Set
+`CHTTP_ROOT` to the installation prefix for the consumer's platform and ABI.
 
-target_link_libraries(my_app PRIVATE CHttp::Client)
+```json
+{
+  "env": ["CHTTP_ROOT"],
+  "libraries": ["${envPath:CHTTP_ROOT}/share/slate/chttp_sdk/pkg.json"]
+}
 ```
 
-Use `CHttp::Server` for protocol/server applications, `CHttp::App` for server-driven HTML applications, and `CHttp::S3` for S3 consumers.
-
-Consumers resolve the selected upstream packages before loading Chttp targets.
-The SDK roots must belong to the same compiler/profile composition.
+Add `chttp_sdk` to the consuming target's `deps`. The same install includes
+component manifests under `share/slate/<target>/pkg.json` and matching
+pkg-config metadata under `lib/pkgconfig`. Keep the install layout together
+when moving or archiving the SDK.
 
 ## Runtime boundaries
 
@@ -254,12 +201,3 @@ and add regression coverage to the owning module's existing test suite.
 
 See [LICENSE](LICENSE) and
 [third-party notices](THIRD_PARTY_NOTICES.md).
-
-## CMake installation
-
-Shared libraries use plain filenames without target VERSION/SOVERSION properties.
-Installation uses GNUInstallDirs and exports `CHttp::` targets. The package config
-loads those targets; consumers explicitly resolve their selected upstream CMake
-packages first, as shown in [App package use](app/README.md#package-use).
-After replacing an SDK or library naming scheme, install into a clean prefix and
-rebuild dependent applications. Historical CHttp NuGet publication is retired.

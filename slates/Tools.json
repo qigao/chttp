@@ -1,23 +1,149 @@
 {
   "tools": {
     "python": {
-      "program": "python3"
+      "program": "python3",
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "program": "python"
+        }
+      ]
     },
     "node": {
       "program": "node"
     },
-    "cmake": {
-      "program": "cmake"
-    },
     "salts-idlc": {
-      "program": "cmake",
+      "program": "${envPath:SALTS_UTILS_ROOT}/bin/salts-idlc${host:exe}",
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "envPrepend": {
+            "PATH": [
+              "${envPath:SALTS_BASE_ROOT}/bin"
+            ]
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "envPrepend": {
+            "LD_LIBRARY_PATH": [
+              "${envPath:SALTS_BASE_ROOT}/lib"
+            ]
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "envPrepend": {
+            "DYLD_LIBRARY_PATH": [
+              "${envPath:SALTS_BASE_ROOT}/lib"
+            ]
+          }
+        }
+      ]
+    },
+    "pem-chain": {
+      "program": "sh",
+      "variants": [
+        {
+          "when": {
+            "os": [
+              "linux",
+              "macos"
+            ]
+          },
+          "args": [
+            "-c",
+            "slate fs cat \"$1\" \"$2\" > \"$3\"",
+            "pem-chain"
+          ]
+        },
+        {
+          "when": {
+            "os": "windows"
+          },
+          "program": "pwsh",
+          "args": [
+            "-NoProfile",
+            "-NonInteractive",
+            "-CommandWithArgs",
+            "slate fs cat $args[0] $args[1] > $args[2]; exit $LASTEXITCODE"
+          ]
+        }
+      ]
+    },
+    "cache-git": {
+      "program": "git",
       "args": [
-        "-E",
-        "env",
-        "--modify",
-        "PATH=path_list_prepend:${envPath:SALTS_BASE_ROOT}/bin",
-        "--",
-        "${envPath:SALTS_UTILS_ROOT}/bin/salts-idlc${host:exe}"
+        "--no-optional-locks",
+        "-C",
+        "${envPath:VCPKG_CACHE_REPOSITORY_ROOT}",
+        "--git-dir=.git",
+        "--work-tree=."
+      ]
+    },
+    "cache-restore": {
+      "tool": "python",
+      "env": {
+        "VCPKG_CACHE_VERSION": "${env:VCPKG_CACHE_VERSION}",
+        "VCPKG_TARGET_TRIPLET": "${env:VCPKG_TARGET_TRIPLET}"
+      },
+      "args": [
+        "-B",
+        "${envPath:VCPKG_CACHE_REPOSITORY_ROOT}/scripts/restore-native-dependency.py"
+      ]
+    },
+    "vcpkg-sync": {
+      "steps": [
+        {
+          "tool": "cache-git",
+          "args": [
+            "describe",
+            "--tags",
+            "--exact-match",
+            "--match",
+            "v${env:VCPKG_CACHE_VERSION}",
+            "HEAD"
+          ]
+        },
+        {
+          "tool": "cache-git",
+          "args": [
+            "diff",
+            "--stat",
+            "--exit-code",
+            "HEAD",
+            "--"
+          ]
+        },
+        {
+          "tool": "cache-restore",
+          "args": [
+            "resolve-release",
+            "$root/slates/vcpkg-release.json",
+            "--output-lock",
+            "$root/build/dependencies/vcpkg-${env:VCPKG_TARGET_TRIPLET}-${env:VCPKG_CACHE_VERSION}.lock.json"
+          ]
+        },
+        {
+          "tool": "cache-restore",
+          "args": [
+            "locked",
+            "$root/build/dependencies/vcpkg-${env:VCPKG_TARGET_TRIPLET}-${env:VCPKG_CACHE_VERSION}.lock.json",
+            "--destination",
+            "$root/build/dependencies/vcpkg-${env:VCPKG_TARGET_TRIPLET}-${env:VCPKG_CACHE_VERSION}",
+            "--payload",
+            "vcpkg_installed",
+            "--reuse"
+          ]
+        }
       ]
     }
   }

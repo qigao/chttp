@@ -7,7 +7,6 @@
   "targets": {
     "chttp_app": {
       "kind": "shared",
-      "outputPrefix": "lib",
       "public": {
         "includeDirs": [
           "include"
@@ -16,7 +15,7 @@
           "chttp_server",
           "cmeta_ace",
           "cmeta_cmeta",
-          "salts_databind",
+          "data_bind",
           "cmeta_plugin",
           "cmeta_cflow"
         ]
@@ -46,29 +45,23 @@
         "includeDirs": [
           "../http_server/include",
           "../http_common/include",
-          "../http_common/http",
-          "${envPath:SALTS_UTILS_ROOT}/include/jinja"
+          "../http_common/http"
         ],
         "deps": [
-          "salts_jinja",
-          "saltsbase_cserde",
+          "jinja",
+          "cserde",
           "chttp_digest",
-          "salts_cnet",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
+          "cnet",
+          "native_io",
+          "coroutine",
           "cmeta_cstl",
           "salts_crypto",
-          "saltsbase_asn1",
-          "saltsbase_core",
-          "saltsbase_simd"
-        ],
-        "libs": [
-          "bcrypt",
-          "ws2_32",
-          "crypt32"
-        ],
-        "linkFlags": [
-          "-Wl,--export-all-symbols"
+          "asn1",
+          "salts",
+          "simd",
+          "platform_sockets",
+          "platform_crypto",
+          "chttp_build_flags"
         ]
       },
       "install": {
@@ -78,7 +71,45 @@
             "to": "include"
           }
         ]
-      }
+      },
+      "variants": [
+        {
+          "when": {
+            "driver": "llvm-mingw"
+          },
+          "private": {
+            "libs": ["$moduledir/chttp_app.def"],
+            "linkFlags": [
+              "-Wl,--exclude-all-symbols"
+            ]
+          }
+        },
+        {
+          "when": {
+            "driver": "msvc"
+          },
+          "preTasks": [
+            {
+              "name": "windows_exports",
+              "builtin": "copy_if_different",
+              "inputs": [
+                "chttp_app.def"
+              ],
+              "outputs": [
+                "$builddir/exports/chttp_app/chttp_app.def"
+              ]
+            }
+          ],
+          "private": {
+            "includeDirs": [
+              "$builddir/exports/chttp_app"
+            ],
+            "linkFlags": [
+              "/DEF:exports/chttp_app/chttp_app.def"
+            ]
+          }
+        }
+      ]
     }
   }
 }

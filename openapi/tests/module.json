@@ -18,23 +18,21 @@
         ],
         "deps": [
           "openapi_generator",
-          "salts_databind",
-          "saltsbase_json",
-          "saltsbase_yaml_json",
+          "data_bind",
+          "json_parser",
+          "cyaml_json_adapter",
           "cmeta_cstl",
-          "saltsbase_cserde",
-          "saltsbase_yaml",
-          "saltsbase_query",
-          "vcpkg_tree_sitter",
+          "cserde",
+          "cyaml",
+          "query_vm",
+          "tree-sitter",
           "cmeta_cflow",
           "cmeta_cmeta",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_core",
-          "openapi_databind_http_fixture_idl_codegen"
-        ],
-        "libs": [
-          "ws2_32"
+          "native_io",
+          "coroutine",
+          "salts",
+          "openapi_databind_http_fixture_idl_codegen",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -54,29 +52,26 @@
           "../include"
         ],
         "deps": [
-          "vcpkg_tree_sitter_c",
+          "tree-sitter-c",
           "openapi_generator",
-          "vcpkg_tree_sitter",
-          "saltsbase_yaml_json",
-          "saltsbase_json",
-          "saltsbase_yaml",
-          "saltsbase_query",
-          "salts_databind",
+          "tree-sitter",
+          "cyaml_json_adapter",
+          "json_parser",
+          "cyaml",
+          "query_vm",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
+          "native_io",
+          "coroutine",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "saltsbase_core",
-          "saltsbase_cserde"
+          "salts",
+          "cserde",
+          "platform_sockets"
         ],
         "defines": {
-          "C_PLUGIN": "\"$builddir/bin/openapi_c.dll\"",
           "TEST_SOURCE_DIR": "\"$root/openapi/tests\""
-        },
-        "libs": [
-          "ws2_32"
-        ]
+        }
       },
       "testOnly": true,
       "when": {
@@ -85,6 +80,38 @@
       "runtimeDeps": [
         "openapi_c",
         "openapi-gen"
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "C_PLUGIN": "\"$builddir/plugins/openapi_c.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "C_PLUGIN": "\"$builddir/plugins/openapi_c.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "C_PLUGIN": "\"$builddir/plugins/openapi_c.dylib\""
+            }
+          }
+        }
       ]
     },
     "test_ui_fragments": {
@@ -103,29 +130,27 @@
         ],
         "deps": [
           "openapi_ui_model",
-          "saltsbase_json",
+          "json_parser",
           "chttp_app",
           "chttp_server",
-          "salts_cnet",
+          "cnet",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
+          "jinja",
           "openapi_generator",
-          "salts_databind",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "vcpkg_tree_sitter",
-          "saltsbase_yaml_json",
-          "saltsbase_yaml",
-          "saltsbase_core",
-          "saltsbase_query"
-        ],
-        "libs": [
-          "ws2_32"
+          "tree-sitter",
+          "cyaml_json_adapter",
+          "cyaml",
+          "salts",
+          "query_vm",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -149,29 +174,27 @@
         ],
         "deps": [
           "openapi_ui_model",
-          "saltsbase_json",
+          "json_parser",
           "chttp_app",
           "chttp_server",
-          "salts_cnet",
+          "cnet",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
+          "jinja",
           "openapi_generator",
-          "salts_databind",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "vcpkg_tree_sitter",
-          "saltsbase_yaml_json",
-          "saltsbase_yaml",
-          "saltsbase_core",
-          "saltsbase_query"
-        ],
-        "libs": [
-          "ws2_32"
+          "tree-sitter",
+          "cyaml_json_adapter",
+          "cyaml",
+          "salts",
+          "query_vm",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -195,34 +218,29 @@
           "../../http_common/include"
         ],
         "deps": [
-          "vcpkg_tree_sitter_c",
+          "tree-sitter-c",
           "openapi_ui_model",
           "openapi_generator",
-          "vcpkg_tree_sitter",
-          "saltsbase_yaml_json",
-          "saltsbase_json",
-          "saltsbase_yaml",
-          "saltsbase_query",
+          "tree-sitter",
+          "cyaml_json_adapter",
+          "json_parser",
+          "cyaml",
+          "query_vm",
           "chttp_app",
           "chttp_server",
-          "salts_cnet",
+          "cnet",
           "cmeta_ace",
-          "salts_databind",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
+          "native_io",
+          "coroutine",
           "cmeta_cstl",
-          "saltsbase_cserde",
+          "cserde",
           "cmeta_plugin",
-          "salts_jinja",
+          "jinja",
           "cmeta_cmeta",
-          "saltsbase_core"
-        ],
-        "defines": {
-          "C_PLUGIN": "\"$builddir/bin/openapi_c.dll\""
-        },
-        "libs": [
-          "ws2_32"
+          "salts",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
@@ -231,6 +249,38 @@
       },
       "runtimeDeps": [
         "openapi_c"
+      ],
+      "variants": [
+        {
+          "when": {
+            "os": "windows"
+          },
+          "private": {
+            "defines": {
+              "C_PLUGIN": "\"$builddir/plugins/openapi_c.dll\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "linux"
+          },
+          "private": {
+            "defines": {
+              "C_PLUGIN": "\"$builddir/plugins/openapi_c.so\""
+            }
+          }
+        },
+        {
+          "when": {
+            "os": "macos"
+          },
+          "private": {
+            "defines": {
+              "C_PLUGIN": "\"$builddir/plugins/openapi_c.dylib\""
+            }
+          }
+        }
       ]
     },
     "test_ui_renderer": {
@@ -249,29 +299,27 @@
         ],
         "deps": [
           "openapi_ui_model",
-          "saltsbase_json",
+          "json_parser",
           "chttp_app",
           "chttp_server",
-          "salts_cnet",
+          "cnet",
           "cmeta_ace",
           "cmeta_plugin",
-          "salts_jinja",
+          "jinja",
           "openapi_generator",
-          "salts_databind",
+          "data_bind",
           "cmeta_cflow",
-          "saltsbase_native_io",
-          "saltsbase_coroutine",
-          "saltsbase_cserde",
+          "native_io",
+          "coroutine",
+          "cserde",
           "cmeta_cstl",
           "cmeta_cmeta",
-          "vcpkg_tree_sitter",
-          "saltsbase_yaml_json",
-          "saltsbase_yaml",
-          "saltsbase_core",
-          "saltsbase_query"
-        ],
-        "libs": [
-          "ws2_32"
+          "tree-sitter",
+          "cyaml_json_adapter",
+          "cyaml",
+          "salts",
+          "query_vm",
+          "platform_sockets"
         ]
       },
       "testOnly": true,
