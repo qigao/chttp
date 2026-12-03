@@ -27,7 +27,7 @@ compiler, architecture and instrumentation. The platform and compiler select the
 vcpkg triplet within `VCPKG_INSTALLED_DIR`.
 
 SaltsUtils 0.1.16 selects CMeta 0.1.15 at
-`ac1687925effff05cbbb56ba74791f2ff7f4ba98` and SaltsBase 0.1.17.
+`62ded14114bee109b6235c902c482fb9a8d940ef` and SaltsBase 0.1.17.
 CI checks the published SDKs against that composition for each profile.
 
 SaltsUtils supplies IDL generation. `vendor/cjwt` implements JWT/JWE
