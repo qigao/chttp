@@ -423,6 +423,27 @@ accept 和推进握手。TLS 模式要求 `network.tls_io_buffer_bytes >= CNET_T
 `CNET_TLS_CLIENT_AUTH_REQUIRED` 与显式 CA source。HTTPS Session 应设置
 `session_cookie_secure = 1`。
 
+当 SaltsCNet 头文件提供 `CNET_TLS_HAS_AUTO_SERVER_PROFILE` 时，应用可以让每个 HTTPS
+监听器按部署凭据自动选择 TLS profile。同一个进程可以启动多个监听器，各自配置证书和私钥。
+RSA 或 ECDSA P-256 对应标准 TLS，SM2 单证书对应 RFC 8998 TLS 1.3，SM2 签名和加密
+双证书对应 TLCP 1.1。每个监听器在启动前确定一个 profile，供其 HTTPS 和 WSS 路由共用。
+
+```c
+chttp_application_config app = chttp_application_config_default();
+const cnet_tls_server_config tls = {
+    .size = sizeof(tls),
+    .cert_file = "server-chain.pem",
+    .key_file = "server-key.pem",
+    .security_profile = CNET_TLS_SECURITY_PROFILE_AUTO
+};
+app.http.tls = &tls;
+app.http.network.tls_io_buffer_bytes = CNET_TLS_MIN_IO_BUFFER_BYTES;
+app.http.network.tls_handshake_timeout_ms = 5000;
+```
+
+TLCP 文件按签名证书、加密证书、颁发者链排列，私钥按签名、加密排列。CHTTP 客户端
+连接服务时，通过 `chttp_tls_profile_init()` 传入目标协议对应的 CNet profile 和信任配置。
+
 ## WebSocket 与 WSS
 
 Server 用 `chttp_server_websocket()` 注册默认容量 route，或用

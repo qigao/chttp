@@ -291,6 +291,130 @@ cleanup:
   return result;
 }
 
+typedef struct https_profile_case {
+  cnet_tls_security_profile security_profile;
+  const char *ca_file;
+  const char *cert_file;
+  const char *key_file;
+} https_profile_case;
+
+enum { HTTPS_STANDARD, HTTPS_SHANGMI, HTTPS_TLCP, HTTPS_PROFILE_COUNT };
+
+static const https_profile_case https_profiles[HTTPS_PROFILE_COUNT] = {
+    [HTTPS_STANDARD] = {CNET_TLS_SECURITY_PROFILE_STANDARD, CHTTP_X509_PATH("rsa3072-test-root-cert.pem"),
+     CHTTP_X509_PATH("rsa3072-test-server-cert.pem"), CHTTP_X509_PATH("rsa3072-test-server-key.pem")},
+    [HTTPS_SHANGMI] = {CNET_TLS_SECURITY_PROFILE_SHANGMI_TLS13, CHTTP_X509_PATH("https-profiles/shangmi-ca.pem"),
+     CHTTP_X509_PATH("https-profiles/shangmi-cert.pem"), CHTTP_X509_PATH("https-profiles/shangmi-key.pem")},
+    [HTTPS_TLCP] = {CNET_TLS_SECURITY_PROFILE_TLCP11, CHTTP_X509_PATH("https-profiles/tlcp-ca.pem"),
+     CHTTP_X509_PATH("https-profiles/tlcp-cert.pem"), CHTTP_X509_PATH("https-profiles/tlcp-key.pem")},
+};
+
+/* Fixed instant common to all test identities and trust anchors. */
+static const int64_t https_profile_verification_time = INT64_C(1796358600);
+
+static int https_peer_init(chttp_tls_profile *peer, const char *ca_file,
+                           cnet_tls_security_profile profile) {
+  const cnet_tls_client_config config = {
+      .size = sizeof(config), .ca_file = ca_file, .server_name = "localhost",
+      .security_profile = profile, .verification_time = &https_profile_verification_time};
+  return chttp_tls_profile_init(peer, &config);
+}
+
+typedef struct https_profile_listener {
+  chttp_server server;
+  chttp_tls_profile peer;
+  char uri[64];
+  int started;
+} https_profile_listener;
+
+static https_profile_listener profile_listeners[HTTPS_PROFILE_COUNT];
+static chttp_client profile_client;
+static chttp_tls_profile wrong_ca_peer, wrong_protocol_peer;
+static chttp_response profile_response;
+
+static void https_profile_server_start(https_profile_listener *listener, const https_profile_case *profile) {
+  cnet_tls_server_config tls = {
+      .size = sizeof(tls), .cert_file = profile->cert_file, .key_file = profile->key_file,
+      .security_profile = profile->security_profile};
+#ifdef CNET_TLS_HAS_AUTO_SERVER_PROFILE
+  tls.security_profile = CNET_TLS_SECURITY_PROFILE_AUTO;
+#endif
+  chttp_server_config config = chttp_tls_test_server_config();
+  config.tls = &tls;
+  check_equal(chttp_server_init(&listener->server, &config), SALTS_OK);
+  check_equal(chttp_server_get(&listener->server, "/session", chttp_tls_test_session, NULL), SALTS_OK);
+  check_equal(chttp_server_start(&listener->server), SALTS_OK);
+  listener->started = 1;
+  uint16_t port = 0;
+  check_equal(chttp_server_port(&listener->server, &port), SALTS_OK);
+  check(port != 0);
+  const int length = snprintf(listener->uri, sizeof(listener->uri), "tls://127.0.0.1:%u", (unsigned)port);
+  check(length > 0 && (size_t)length < sizeof(listener->uri));
+  check_equal(https_peer_init(&listener->peer, profile->ca_file, profile->security_profile), SALTS_OK);
+}
+
+static void https_profile_expect_ok(const https_profile_listener *listener) {
+  check_equal(chttp_tls_test_get(&profile_client, listener->uri, &listener->peer,
+                                 NULL, 0u, &profile_response), SALTS_OK);
+  check_equal(profile_response.status_code, 200u);
+  check_equal(profile_response.body_size, (size_t)1u);
+  check_not_null(profile_response.body);
+  check_equal(profile_response.body, "1", 1u);
+  chttp_response_destroy(&profile_response);
+}
+
+spec("Concurrent HTTPS security profiles") {
+  before_each() {
+    memset(profile_listeners, 0, sizeof(profile_listeners));
+    profile_client = (chttp_client){0};
+    wrong_ca_peer = (chttp_tls_profile){0};
+    wrong_protocol_peer = (chttp_tls_profile){0};
+    profile_response = (chttp_response){0};
+  }
+
+  after_each() {
+    chttp_response_destroy(&profile_response);
+    int status = chttp_client_destroy(&profile_client, CHTTP_TLS_TEST_TIMEOUT_MS);
+    status |= chttp_tls_profile_destroy(&wrong_ca_peer);
+    status |= chttp_tls_profile_destroy(&wrong_protocol_peer);
+    for (size_t i = 0; i < HTTPS_PROFILE_COUNT; ++i) {
+      https_profile_listener *listener = &profile_listeners[i];
+      status |= chttp_tls_profile_destroy(&listener->peer);
+      if (listener->started)
+        status |= chttp_server_stop(&listener->server, CHTTP_TLS_TEST_TIMEOUT_MS);
+      status |= chttp_server_destroy(&listener->server);
+    }
+    check_equal(status, SALTS_OK);
+  }
+
+  it("serves standard TLS, ShangMi and TLCP with separate trust and protocol policies") {
+    for (size_t i = 0; i < HTTPS_PROFILE_COUNT; ++i)
+      https_profile_server_start(&profile_listeners[i], &https_profiles[i]);
+    chttp_client_config config = chttp_tls_test_client_config();
+    check_equal(chttp_client_init(&profile_client, &config), SALTS_OK);
+
+    for (size_t i = 0; i < HTTPS_PROFILE_COUNT; ++i)
+      https_profile_expect_ok(&profile_listeners[i]);
+
+    check_equal(https_peer_init(&wrong_ca_peer, https_profiles[HTTPS_TLCP].ca_file,
+                                 CNET_TLS_SECURITY_PROFILE_SHANGMI_TLS13), SALTS_OK);
+    check(chttp_tls_test_get(&profile_client, profile_listeners[HTTPS_SHANGMI].uri, &wrong_ca_peer,
+                            NULL, 0u, &profile_response) != SALTS_OK);
+    chttp_response_destroy(&profile_response);
+    check_equal(https_peer_init(&wrong_protocol_peer, https_profiles[HTTPS_SHANGMI].ca_file,
+                                 CNET_TLS_SECURITY_PROFILE_TLCP11), SALTS_OK);
+    check(chttp_tls_test_get(&profile_client, profile_listeners[HTTPS_SHANGMI].uri, &wrong_protocol_peer,
+                            NULL, 0u, &profile_response) != SALTS_OK);
+    chttp_response_destroy(&profile_response);
+
+    chttp_server_stats stats;
+    check_equal(chttp_server_get_stats(&profile_listeners[HTTPS_SHANGMI].server, &stats), SALTS_OK);
+    check_equal(stats.requests, UINT64_C(1));
+    for (size_t i = 0; i < HTTPS_PROFILE_COUNT; ++i)
+      https_profile_expect_ok(&profile_listeners[i]);
+  }
+}
+
 spec("CHTTP HTTPS adapter") {
   it("rejects unsupported or incomplete server TLS policy before listen") {
     static const char *h2[] = {"h2"};
