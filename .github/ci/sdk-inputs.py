@@ -65,8 +65,8 @@ def sdk_entry(repo, manifest, platform):
 
 
 def check_cnet_composition(manifest):
-    expected = (upstream['SALTS_BASE_VERSION'], upstream['VCPKG_CACHE_VERSION'])
-    if (manifest['base_version'], manifest['cache_version']) != expected:
+    if (manifest['base_version'] != upstream['SALTS_BASE_VERSION']
+            or not re.fullmatch(r'[0-9a-f]{40}', manifest['cache_source'])):
         raise ValueError('CNet dependency composition differs from selected SDK inputs')
 
 
@@ -135,6 +135,9 @@ if args.phase == 'qualify':
                     or not re.fullmatch(r'[1-9][0-9]*', attempt)):
                 raise ValueError('CNet release identity mismatch')
             check_cnet_composition(manifest)
+            cache_source = manifest['cache_source']
+            if github('vcpkg-cache', 'git/commits/' + cache_source)['sha'] != cache_source:
+                raise ValueError('CNet cache source does not match the published commit')
             if manifest['commit'] != cmeta_cnet_source:
                 raise ValueError('CNet release source differs from the CMeta dependency')
             producer = github(repo, f'actions/runs/{run_id}/attempts/{attempt}')
@@ -167,7 +170,7 @@ if args.phase == 'qualify':
                 raise ValueError('Utils dependency composition differs from selected SDK inputs')
         if repo == 'salts-cnet' and any(
                 sdk['sdk_manifest']['base_version'] != upstream['SALTS_BASE_VERSION']
-                or sdk['sdk_manifest']['cache_version'] != upstream['VCPKG_CACHE_VERSION']
+                or sdk['sdk_manifest']['cache_source'] != manifest['cache_source']
                 for sdk in manifest['sdks']):
             raise ValueError('CNet dependency composition differs from selected SDK inputs')
         selected = []
