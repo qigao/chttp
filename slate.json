@@ -24,7 +24,7 @@
     "SALTS_UTILS_ROOT",
     "TURBOWASM_ROOT"
   ],
-  "version": "0.2.4",
+  "version": "0.2.5",
   "defaultPreset": "release",
   "moduleFiles": [
     "slates/SDK.json"
