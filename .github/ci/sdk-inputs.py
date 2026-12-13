@@ -22,7 +22,8 @@ packages = [('cmeta', 'CMETA'),
             ('salts-utils', 'SALTS_UTILS')]
 profile = os.environ['CHTTP_SDK_PROFILE']
 cnet_profiles = {'windows-llvm-mingw-x64':'windows-x64', 'windows-llvm-mingw-arm64':'windows-arm64',
-                 'windows-msvc-x64':'windows-msvc-x64', 'linux-gcc-x64':'linux-gcc-x64',
+                 'windows-msvc-x64':'windows-msvc-x64', 'windows-msvc-arm64':'windows-msvc-arm64',
+                 'linux-gcc-x64':'linux-gcc-x64', 'linux-gcc-arm64':'linux-gcc-arm64',
                  'linux-clang-x64-tsan':'linux-x64-tsan',
                  'linux-clang-x64':'linux-x64', 'linux-clang-arm64':'linux-arm64',
                  'macos-clang-arm64':'macos-arm64', 'android-x64':'android-x64',

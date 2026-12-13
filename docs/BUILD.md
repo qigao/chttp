@@ -44,8 +44,9 @@ Native OpenAPI tests also require Node.js and the packages in
 | --- | --- | --- |
 | Windows x64 or ARM64 LLVM-MinGW | `--preset benchmark --compiler llvm-mingw` | `LLVM_MINGW_ROOT` |
 | Windows x64 MSVC | `--preset msvc-benchmark --compiler msvc` | Release-mode MSVC SDKs and `VSDEVCMD_BAT` |
+| Windows ARM64 MSVC | `--preset msvc-benchmark-arm64 --compiler msvc` | Native ARM64 MSVC tools, matching SDKs and `VSDEVCMD_BAT` |
 | Linux x64 or ARM64 Clang | `--preset benchmark --compiler clang` | Clang, `llvm-ar`, and matching SDKs |
-| Linux x64 GCC | `--preset benchmark --compiler gcc` | GCC and matching SDKs |
+| Linux x64 or ARM64 GCC | `--preset benchmark --compiler gcc` | GCC and matching SDKs |
 | Linux x64 Clang TSan | `--preset tsan --compiler clang` | TSan SDKs for each upstream library |
 | macOS ARM64 | `--preset benchmark --platform macos-arm64 --compiler clang` | Apple Clang, `llvm-ar` on PATH, and ARM64 SDKs |
 | Android ARM64 or x64 | `--preset release --platform android-arm64` or `--platform android-x64` | API 26 target SDKs and `ANDROID_NDK_TOOLCHAIN_DIR` |

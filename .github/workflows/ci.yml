@@ -123,8 +123,9 @@ jobs:
       if: matrix.compiler == 'msvc'
       run: |
         $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-        $root = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-        if ($LASTEXITCODE -ne 0 -or !$root) { throw 'Visual Studio C++ x64 tools are required' }
+        $tools = if ($env:RUNNER_ARCH -eq 'ARM64') { 'ARM64' } else { 'x86.x64' }
+        $root = & $vswhere -latest -products '*' -requires "Microsoft.VisualStudio.Component.VC.Tools.$tools" -property installationPath
+        if ($LASTEXITCODE -ne 0 -or !$root) { throw 'Visual Studio C++ tools for the runner architecture are required' }
         "VSDEVCMD_BAT=$root/Common7/Tools/VsDevCmd.bat" >> $env:GITHUB_ENV
     - uses: actions/setup-python@v5
       with:

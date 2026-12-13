@@ -73,6 +73,11 @@
           "id": "llvm-mingw-arm64",
           "vcpkgTriplet": "qigao-arm64-windows-llvm-mingw",
           "vcpkgRoot": "${envPath:VCPKG_INSTALLED_DIR}"
+        },
+        {
+          "id": "msvc-arm64",
+          "vcpkgTriplet": "arm64-windows",
+          "vcpkgRoot": "${envPath:VCPKG_INSTALLED_DIR}"
         }
       ]
     },
@@ -82,6 +87,11 @@
       "toolchains": [
         {
           "id": "clang-linux-arm64",
+          "vcpkgTriplet": "arm64-linux",
+          "vcpkgRoot": "${envPath:VCPKG_INSTALLED_DIR}"
+        },
+        {
+          "id": "gcc-linux-arm64",
           "vcpkgTriplet": "arm64-linux",
           "vcpkgRoot": "${envPath:VCPKG_INSTALLED_DIR}"
         }
@@ -175,6 +185,24 @@
       "cxx": "clang++",
       "ar": "llvm-ar",
       "ld": "clang++"
+    },
+    "msvc-arm64": {
+      "driver": "msvc",
+      "hostOs": "windows",
+      "cc": "cl.exe",
+      "cxx": "cl.exe",
+      "ar": "lib.exe",
+      "ld": "link.exe",
+      "hostArch": "arm64"
+    },
+    "gcc-linux-arm64": {
+      "driver": "gcc",
+      "hostOs": "linux",
+      "hostArch": "arm64",
+      "cc": "gcc",
+      "cxx": "g++",
+      "ar": "ar",
+      "ld": "g++"
     }
   }
 }

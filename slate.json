@@ -122,6 +122,11 @@
       "inherits": "msvc-tests",
       "config": "benchmark"
     },
+    "msvc-benchmark-arm64": {
+      "inherits": "msvc-benchmark",
+      "targetPlatform": "windows-arm64",
+      "toolchain": "msvc-arm64"
+    },
     "wasm-tests": {
       "inherits": "tests",
       "config": "wasm"

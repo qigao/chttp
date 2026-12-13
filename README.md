@@ -154,8 +154,8 @@ slate test --preset benchmark --label benchmark
 slate install --preset release --target chttp_sdk --components runtime,dev --prefix out/chttp-sdk
 ```
 
-The production SDK matrix covers Windows x64 and ARM64 with LLVM-MinGW,
-Linux x64 and ARM64 with Clang, macOS ARM64, and Android x64 and ARM64.
+The production SDK matrix covers Windows x64 and ARM64 with LLVM-MinGW and MSVC,
+Linux x64 and ARM64 with Clang and GCC, Linux Clang x64 with TSan, macOS ARM64, and Android x64 and ARM64.
 The build guide lists the matching SDK inputs, presets and selectors.
 [Build guide](docs/BUILD.md)
 
