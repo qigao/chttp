@@ -46,7 +46,11 @@ Server 的大型 payload 不在初始化时按槽位乘最大消息尺寸预留�
 `SALTS_ENOBUFS`。零值按旧配置的逻辑最坏值计算预算，但仍不做物理预分配。可通过
 `chttp_application_stats()` 观察当前/峰值字节和预算拒绝次数。
 
-当前有意不提供 HTTP/3、WebSocket extension/subprotocol、通用 CONNECT route、redirect、
+RFC 8441 客户端可以通过 `Sec-WebSocket-Extensions` 提议 `permessage-deflate`。
+服务端允许该请求头，默认在握手响应中省略扩展，后续帧保持未压缩。应用可以通过
+`chttp_invocation_select_websocket_subprotocol` 选择客户端提议的子协议。
+
+当前有意不提供 HTTP/3、WebSocket 扩展协商、通用 CONNECT route、redirect、
 compression、proxy、multipart 表单/多段 Range、deferred streaming body 或自动 retry。
 H1 client serializer 发送
 `Connection: keep-alive`；final response 只有在 llhttp 判定协议允许持久连接时才回到池中，

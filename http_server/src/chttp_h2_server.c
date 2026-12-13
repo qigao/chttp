@@ -522,13 +522,14 @@ static int chttp_h2_server_regular_header(chttp_h2_server_stream *stream, const 
       !chttp_h2_server_ascii_equal_n(value, value_size, "trailers"))
     return SALTS_EPROTO;
   if (stream->extended_connect) {
+    /* RFC 8441 clients may offer extensions. Leave offers in the request
+     * headers and decline them by omitting them from the response. */
     if (chttp_h2_server_ascii_equal_n(name, name_size, "sec-websocket-version")) {
       if (stream->websocket_version_seen || !chttp_h2_server_ascii_equal_n(value, value_size, "13"))
         return SALTS_EPROTO;
       stream->websocket_version_seen = true;
     } else if (chttp_h2_server_ascii_equal_n(name, name_size, "sec-websocket-key") ||
                chttp_h2_server_ascii_equal_n(name, name_size, "sec-websocket-accept") ||
-               chttp_h2_server_ascii_equal_n(name, name_size, "sec-websocket-extensions") ||
                chttp_h2_server_ascii_equal_n(name, name_size, "content-length") ||
                chttp_h2_server_ascii_equal_n(name, name_size, "te")) {
       return SALTS_EPROTO;

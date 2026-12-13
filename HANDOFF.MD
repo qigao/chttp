@@ -1377,3 +1377,13 @@ The `tests` preset passed 120 targets.
   ARM64 the empty-file exchange returned the expected HTTP response and the
   server reported a reset. The file fixture keeps the client open until
   completion callbacks report the outcome, with a bounded wait.
+
+## Chrome RFC 8441 handshake (0.2.8)
+
+Chrome can offer `permessage-deflate; client_max_window_bits` on an HTTP/2
+WebSocket connection. Rejecting the offer reset the stream before the opening
+handler could select a subprotocol. Accept the request header and leave the
+extension out of the response. With the browser offer added to the existing
+`chttp_h2_server_test`, the original server returned no status. The fixed server
+returns 200, omits the extension header, echoes an uncompressed message and
+completes the close handshake. Run `slate test --preset tests --filter chttp_h2_server_test`.

@@ -55,6 +55,7 @@ typedef struct chttp_h2_server_test_peer_result {
   char body[32];
   size_t body_size;
   size_t received_body_size;
+  bool websocket_extensions;
   bool closed;
 } chttp_h2_server_test_peer_result;
 
@@ -799,6 +800,9 @@ static int chttp_h2_server_test_peer_header(void *user, int32_t stream_id, const
   chttp_h2_server_test_peer_result *result =
       chttp_h2_server_test_peer_result_find((chttp_h2_server_test_peer *)user, stream_id);
   if (result == NULL) return -1;
+  if (name_size == sizeof("sec-websocket-extensions") - 1u &&
+      memcmp(name, "sec-websocket-extensions", name_size) == 0)
+    result->websocket_extensions = true;
   if (name_size == sizeof(":status") - 1u && memcmp(name, ":status", name_size) == 0) {
     if (value_size != 3u || value[0] < '1' || value[0] > '9' || value[1] < '0' || value[1] > '9' ||
         value[2] < '0' || value[2] > '9')
@@ -2168,14 +2172,17 @@ spec("CHTTP background HTTP/2 server") {
     check_equal(chttp_server_destroy(&server), SALTS_OK);
   }
 
-  it("advertises and accepts RFC 8441 WebSocket extended CONNECT") {
+  it("accepts RFC 8441 WebSocket extended CONNECT without negotiating offered compression") {
     static const chttp_h2_hpack_header headers[] = {
         {":method", sizeof(":method") - 1u, "CONNECT", sizeof("CONNECT") - 1u},
         {":protocol", sizeof(":protocol") - 1u, "websocket", sizeof("websocket") - 1u},
         {":scheme", sizeof(":scheme") - 1u, "http", sizeof("http") - 1u},
         {":path", sizeof(":path") - 1u, "/ws/42", sizeof("/ws/42") - 1u},
         {":authority", sizeof(":authority") - 1u, "localhost", sizeof("localhost") - 1u},
-        {"sec-websocket-version", sizeof("sec-websocket-version") - 1u, "13", 2u}};
+        {"sec-websocket-version", sizeof("sec-websocket-version") - 1u, "13", 2u},
+        {"sec-websocket-extensions", sizeof("sec-websocket-extensions") - 1u,
+         "permessage-deflate; client_max_window_bits",
+         sizeof("permessage-deflate; client_max_window_bits") - 1u}};
     static const uint8_t masked_text[] = {0x81u, 0x82u, 0x01u, 0x02u, 0x03u, 0x04u, 0x69u, 0x6bu};
     static const uint8_t echoed_text[] = {0x81u, 0x02u, 'h', 'i'};
     static const uint8_t masked_close[] = {0x88u, 0x82u, 0x01u, 0x02u, 0x03u, 0x04u, 0x02u, 0xeau};
@@ -2210,6 +2217,7 @@ spec("CHTTP background HTTP/2 server") {
     check_equal(chttp_h2_server_test_peer_send(&peer, socket_value), SALTS_OK);
     check_equal(chttp_h2_server_test_peer_receive(&peer, socket_value, 1u), SALTS_OK);
     check_equal(peer.results[0].status, 200u);
+    check(!peer.results[0].websocket_extensions);
     check(!peer.results[0].closed);
     check_equal(atomic_load_explicit(&probe.opens, memory_order_acquire), 1);
 
