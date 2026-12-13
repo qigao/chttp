@@ -6,6 +6,7 @@
 #include "../src/chttp_requests.c"
 #include <http_server/http.h>
 #include <stdatomic.h>
+#include <threads/threads.h>
 #include "chttp_tls_test_material.h"
 #include "tinytest.h"
 
@@ -493,8 +494,21 @@ spec("CHttp explicit connection recovery") {
     check_equal(chttp_client_get(&impl->async)->recovery_options.max_attempts, (uint32_t)3u);
     check_equal(chttp_client_set_connection_recovery(&recovery_test.blocking,
                                                     &recovery_test.policy), SALTS_EBUSY);
+    /* Client shutdown does not join the peer's single connection slot. */
+    chttp_server_stats stats;
+    const uint64_t started = monotonic_ms();
+    check_equal(chttp_server_get_stats(&recovery_test.server, &stats), SALTS_OK);
+    while (stats.active_connections && monotonic_ms() - started < RECOVERY_TEST_TIMEOUT_MS) {
+      sleep_ms(1u);
+      check_equal(chttp_server_get_stats(&recovery_test.server, &stats), SALTS_OK);
+    }
+    check_equal(stats.active_connections, (size_t)0u);
+    check_equal(stats.accepted_connections, UINT64_C(1));
     check_equal(chttp_get(&recovery_test.blocking, &options, &response, &error), SALTS_OK);
+    check_equal(response.status_code, 200u);
     chttp_response_destroy(&response);
+    check_equal(chttp_server_get_stats(&recovery_test.server, &stats), SALTS_OK);
+    check_equal(stats.accepted_connections, UINT64_C(2));
   }
   it("restores HTTPS H1 before reading the forward-only request body") {
     recovery_test_tls(CHTTP_HTTP_1_1, false, false);
