@@ -1,5 +1,19 @@
 # Split SDK migration handoff
 
+## Deferred file completion on Windows ARM64
+
+The [MSVC ARM64 session suite](https://github.com/qigao/chttp/actions/runs/49044375734)
+reported a successful publication for missing files under HTTP/1.1 and HTTP/2.
+[Owner-side tracing](https://github.com/qigao/chttp/actions/runs/49045505196)
+showed a preparation error with no callback at the notification site.
+The worker now binds the callback and its context in the file branch.
+The owner consumes the path once and retains the callback through preparation.
+The deferred token test checks the context and a single notification across two
+prepare calls. [All 12 SDK profiles passed](https://github.com/qigao/chttp/actions/runs/49046390719),
+including 123 test targets on MSVC ARM64 and GCC ARM64 with CNet 0.1.30.
+
+## Linked SDKs
+
 The linked-SDK build imports each upstream package from its own prefix.
 LLVM-MinGW uses the existing Chttp `.def` export lists for the client,
 server and application. Automatic exports had exposed symbols from the
