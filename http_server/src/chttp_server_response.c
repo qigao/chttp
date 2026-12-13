@@ -468,13 +468,18 @@ int chttp_server_deferred_response_file(chttp_server_deferred *deferred,
 }
 
 int chttp_server_deferred_file_prepare(chttp_server_deferred_target *target) {
-  const chttp_server_deferred_file file = target->file;
-  target->file = (chttp_server_deferred_file){0};
-  if (!file.path) return SALTS_OK;
-  const int status = file.bounded ? chttp_server_send_file(target->response, file.status_code,
-      NULL, file.path, file.offset, file.length, true) :
-      chttp_server_response_file(target->response, file.status_code, NULL, file.path);
-  if (file.prepared) file.prepared(file.user, status);
+  chttp_server_deferred_file *file = &target->file;
+  const char *path = file->path;
+  if (!path) return SALTS_OK;
+  /* Consume the decision once. Keep its callback live through native preparation. */
+  file->path = NULL;
+  const int status = file->bounded ? chttp_server_send_file(target->response, file->status_code,
+      NULL, path, file->offset, file->length, true) :
+      chttp_server_response_file(target->response, file->status_code, NULL, path);
+  void (*prepared)(void *, int) = file->prepared;
+  void *user = file->user;
+  *file = (chttp_server_deferred_file){0};
+  if (prepared) prepared(user, status);
   return status;
 }
 

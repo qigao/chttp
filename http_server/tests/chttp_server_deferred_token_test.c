@@ -23,6 +23,12 @@ typedef struct terminal_fixture_state {
 } terminal_fixture_state;
 static terminal_fixture_state terminal_fixture;
 
+static void record_file_preparation(void *user, int status) {
+  terminal_fixture_state *fixture = user;
+  fixture->status = status;
+  ++fixture->operation;
+}
+
 static void terminal_complete(void *user) {
   (void)user;
   const chttp_server_deferred_response reply = {
@@ -132,6 +138,21 @@ spec("CHTTP deferred completion lifecycle") {
     chttp_server_response_builder_destroy(&terminal_fixture.connection.request_state.response_builder);
     check_equal(atomic_load(&terminal_fixture.server.buffer_bytes), (size_t)0u);
     sync_mutex_destroy(&terminal_fixture.server.mutex);
+  }
+
+  it("reports file preparation failure to the publishing context exactly once") {
+    chttp_server_connection *connection = &terminal_fixture.connection;
+    atomic_store(&connection->deferred_token, chttp_server_deferred_token(1u, CHTTP_SERVER_DEFERRED_PENDING));
+    terminal_fixture.handle = (chttp_server_deferred){&connection->deferred_target, 1u};
+    const chttp_server_deferred_file file = {.path = ".", .status_code = 200u,
+        .prepared = record_file_preparation, .user = &terminal_fixture};
+    check_equal(chttp_server_deferred_response_file(&terminal_fixture.handle, NULL, 0u, &file), SALTS_OK);
+    check_true(connection->deferred_target.file.prepared == record_file_preparation);
+    check_true(connection->deferred_target.file.user == &terminal_fixture);
+    check_equal(chttp_server_deferred_file_prepare(&connection->deferred_target), SALTS_EISDIR);
+    check_equal(terminal_fixture.status, SALTS_EISDIR);
+    check_equal(chttp_server_deferred_file_prepare(&connection->deferred_target), SALTS_OK);
+    check_equal(terminal_fixture.operation, 1);
   }
 
   it("rejects an overflowing file range without claiming its pending terminal") {

@@ -448,18 +448,23 @@ static void publish(work_item *item, int business_status) {
       good ? draft->status : 500u, good ? NULL : "text/plain",
       header_count ? draft->headers + first : NULL, header_count,
       good ? draft->body : "Internal Server Error", good ? draft->size : 21u};
-  const chttp_server_deferred_file file = {.path = draft->file_path, .status_code = draft->status,
-      .prepared = file_prepared, .user = item, .offset = draft->file_offset,
-      .length = draft->file_length, .bounded = draft->file_bounded};
-  const chttp_server_worker_source source = {{source_native_read, item,
-      item->source.content_length, item->source.content_length_known}, source_native_ready, source_native_cleanup};
-  int status = good && draft->websocket_accept ?
-      chttp_server_deferred_websocket_accept(&item->deferred, response.headers, response.header_count) :
-      good && item->source_selected ?
-      chttp_server_deferred_response_source(&item->deferred, draft->status, response.headers, response.header_count, &source) :
-      good && draft->file_path ?
-      chttp_server_deferred_response_file(&item->deferred, response.headers, response.header_count, &file) :
-      chttp_server_deferred_reply(&item->deferred, &response);
+  int status;
+  if (good && draft->websocket_accept) {
+    status = chttp_server_deferred_websocket_accept(&item->deferred, response.headers, response.header_count);
+  } else if (good && item->source_selected) {
+    const chttp_server_worker_source source = {{source_native_read, item,
+        item->source.content_length, item->source.content_length_known}, source_native_ready, source_native_cleanup};
+    status = chttp_server_deferred_response_source(&item->deferred, draft->status,
+        response.headers, response.header_count, &source);
+  } else if (good && draft->file_path) {
+    chttp_server_deferred_file file = {.path = draft->file_path, .status_code = draft->status,
+        .offset = draft->file_offset, .length = draft->file_length, .bounded = draft->file_bounded};
+    file.prepared = file_prepared;
+    file.user = item;
+    status = chttp_server_deferred_response_file(&item->deferred, response.headers, response.header_count, &file);
+  } else {
+    status = chttp_server_deferred_reply(&item->deferred, &response);
+  }
   if (status != SALTS_OK && item->deferred.impl) {
     const int cancel_status = chttp_server_deferred_cancel(&item->deferred);
     if (cancel_status != SALTS_OK && cancel_status != SALTS_ENOENT && cancel_status != SALTS_EALREADY)
