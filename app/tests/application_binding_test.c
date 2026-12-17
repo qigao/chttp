@@ -168,8 +168,8 @@ static void method_error(void *self, const chttp_method_call *call, cmeta_status
   fixture.last_rejected = call->result->rejected;
   if (fixture.typed_method) {
     const databind_7_FlowBad_4_Calc_7_Failing__error *error = call->input->params[2];
-    if (!error || error->kind != databind_7_FlowBad_4_Calc_7_Failing__ERROR_1 ||
-        error->payload.error_1.code != 77u) atomic_fetch_add(&fixture.method_invalid, 1);
+    if (!error || error->tag != databind_7_FlowBad_4_Calc_7_Failing__error_error_1 ||
+        error->as.error_1.code != 77u) atomic_fetch_add(&fixture.method_invalid, 1);
   }
 }
 static void method_error0(void *self, const chttp_method_call *call, cmeta_status status) {
@@ -192,8 +192,8 @@ static bool DATA_BIND_NATIVE_CALL typed_invoke(void *context, void *result,
   atomic_fetch_add(&fixture.worker_calls, 1);
   databind_7_FlowBad_4_Calc_7_Failing__error *error = params[2];
   if (databind_7_FlowBad_4_Calc_7_Failing__error_select(error,
-          databind_7_FlowBad_4_Calc_7_Failing__ERROR_1) != DATA_BIND_OK) return false;
-  error->payload.error_1.code = 77u;
+          databind_7_FlowBad_4_Calc_7_Failing__error_error_1) != CMETA_OK) return false;
+  error->as.error_1.code = 77u;
   *(int *)result = 0;
   return true;
 }

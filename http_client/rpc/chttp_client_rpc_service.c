@@ -318,7 +318,7 @@ static int chttp_client_rpc_plan_admit(
   } else {
     if (native->errors == NULL || native->error_param_index != 2u ||
         native->error_envelope_bytes == 0u ||
-        native->error_kind_bytes != sizeof(uint32_t) ||
+        native->error_kind_bytes != sizeof(int64_t) ||
         native->error_kind_bytes > native->error_envelope_bytes ||
         native->error_kind_offset >
             native->error_envelope_bytes - native->error_kind_bytes)
@@ -528,7 +528,7 @@ static int chttp_client_rpc_decode_typed_error(
   DataBindNativeDiagnostic diagnostic = DATA_BIND_NATIVE_DIAGNOSTIC_INIT;
   size_t payload_bytes;
   unsigned char *payload_storage;
-  uint32_t kind;
+  int64_t tag;
   DataBindStatus status;
 
   if (options->typed_error == NULL ||
@@ -571,10 +571,10 @@ static int chttp_client_rpc_decode_typed_error(
     return chttp_client_rpc_bind_status_to_salts(status);
   }
 
-  kind = error_binding->kind_value;
+  tag = (int64_t)error_binding->kind_value;
   memcpy((unsigned char *)options->typed_error +
              options->native_binding->error_kind_offset,
-         &kind, sizeof(kind));
+         &tag, sizeof(tag));
   return SALTS_OK;
 }
 

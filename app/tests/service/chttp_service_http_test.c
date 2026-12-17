@@ -234,7 +234,7 @@ typedef struct CHttpServiceOwnedError {
 } CHttpServiceOwnedError;
 
 typedef struct CHttpServiceOwnedErrorEnvelope {
-  uint32_t kind;
+  int64_t kind;
   union {
     CHttpServiceOwnedError error_1;
   } payload;
@@ -1704,7 +1704,7 @@ spec("CHttp::App generated HTTP MethodPlan") {
     native.error_param_index = 2u;
     native.error_envelope_bytes = sizeof(CHttpServiceOwnedErrorEnvelope);
     native.error_kind_offset = offsetof(CHttpServiceOwnedErrorEnvelope, kind);
-    native.error_kind_bytes = sizeof(uint32_t);
+    native.error_kind_bytes = sizeof(int64_t);
 
     execution.function = FunctionMeta(chttp_service_test_owned_error);
     execution.abi = FunctionAbi(chttp_service_test_owned_error);

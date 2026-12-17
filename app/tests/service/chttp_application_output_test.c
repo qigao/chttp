@@ -110,8 +110,8 @@ static void on_error(void *self, const chttp_method_call *call, cmeta_status sta
     atomic_fetch_add(&fixture.invalid, 1);
   if (call->result->outcome.kind == DATA_BIND_BINDING_OUTCOME_TYPED_ERROR) {
     const databind_6_Output_5_Probe_4_Fail__error *error = call->input->params[2];
-    if (error->kind != databind_6_Output_5_Probe_4_Fail__ERROR_1 || error->payload.error_1.code != 77u ||
-        !error->payload.error_1.reason) atomic_fetch_add(&fixture.invalid, 1);
+    const Fault_t *fault = databind_6_Output_5_Probe_4_Fail__error_get_error_1(error);
+    if (!fault || fault->code != 77u || !fault->reason) atomic_fetch_add(&fixture.invalid, 1);
   }
   atomic_store(&fixture.last_kind, call->result->outcome.kind);
   atomic_store(&fixture.last_status, call->result->status);

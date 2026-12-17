@@ -25,7 +25,9 @@ int databind_6_Output_5_Probe_4_Fail(const Query_t *request, Envelope_t *respons
     databind_6_Output_5_Probe_4_Fail__error *error) {
   if (!request || !response || !error || !chttp_service_plugin_probe_enter()) return -1;
   if (databind_6_Output_5_Probe_4_Fail__error_select(error,
-          databind_6_Output_5_Probe_4_Fail__ERROR_1) != DATA_BIND_OK) return -1;
-  error->payload.error_1.code = 77u;
-  return output_text(&error->payload.error_1.reason, request->value);
+          databind_6_Output_5_Probe_4_Fail__error_error_1) != CMETA_OK) return -1;
+  Fault_t *fault = databind_6_Output_5_Probe_4_Fail__error_mut_error_1(error);
+  if (!fault) return -1;
+  fault->code = 77u;
+  return output_text(&fault->reason, request->value);
 }
