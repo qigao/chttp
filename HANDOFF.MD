@@ -1,5 +1,15 @@
 # Split SDK migration handoff
 
+## OpenAPI conformance on Windows ARM64
+
+The [LLVM-MinGW ARM64 job](https://github.com/qigao/chttp/actions/runs/50607028122/job/156154826246)
+installed `jsonschema` and PyYAML into x64 Python 3.12. The shared vcpkg action
+then selected ARM64 Python, so `generator_conformance` failed to import
+`jsonschema`. Keep both shared toolchain actions before the product's
+`setup-python` step. The Windows x64 interpreter then owns both pip installation
+and Slate test execution. Check the interpreter paths and the complete
+`123 passed, 0 failed` result on both Windows ARM64 jobs when changing this order.
+
 ## Deferred file completion on Windows ARM64
 
 The [MSVC ARM64 session suite](https://github.com/qigao/chttp/actions/runs/49044375734)
