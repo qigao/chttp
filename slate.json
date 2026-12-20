@@ -10,7 +10,7 @@
     "ANDROID_NDK_TOOLCHAIN_DIR",
     "VCPKG_INSTALLED_DIR",
     "VCPKG_CACHE_REPOSITORY_ROOT",
-    "VCPKG_CACHE_VERSION",
+    "VCPKG_ROOT",
     "VCPKG_TARGET_TRIPLET",
     "SALTS_BASE_VERSION",
     "CMETA_VERSION",
@@ -24,7 +24,7 @@
     "SALTS_UTILS_ROOT",
     "TURBOWASM_ROOT"
   ],
-  "version": "0.2.9",
+  "version": "0.2.10",
   "defaultPreset": "release",
   "moduleFiles": [
     "slates/SDK.json"

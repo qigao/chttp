@@ -7,18 +7,18 @@ upstream versions and matching SDK roots. Slate loads `.env` and gives process
 environment values precedence. Keep credentials and local paths in `.env`.
 
 Set `VCPKG_CACHE_REPOSITORY_ROOT` to a clean checkout of
-`v<VCPKG_CACHE_VERSION>` and set `VCPKG_TARGET_TRIPLET` to the triplet in the
-[CI matrix](../.github/ci/sdk-matrix.json) for your compiler and platform.
-Run `slate exec vcpkg-sync` with `GH_TOKEN` or `GITHUB_TOKEN` in the process
-environment. The workflow uses the upstream resolver and restores the locked
-archive under `build/dependencies`. Set `VCPKG_INSTALLED_DIR` to the reported
-`root`.
+[vcpkg-cache master](https://github.com/qigao/vcpkg-cache/tree/master).
+Use the matching Microsoft vcpkg tools under `VCPKG_ROOT`. Select the target
+`VCPKG_TARGET_TRIPLET` from the [matrix](../.github/ci/sdk-matrix.json)
+and a new `VCPKG_INSTALLED_DIR`. Run
+`slate exec vcpkg-sync -- --host-triplet=<host>` to install the project
+manifest. vcpkg reuses the local ABI cache and builds missing ports.
 
 Set `SALTS_BASE_ROOT` to the published SaltsBase SDK for the same profile.
 Restore the original archive using the published release manifest and its
 producer, size and SHA-256. The Base root must contain
 `sdk-restore-receipt.json`. CI uses the preparation and restore commands from
-the pinned CMeta source for Base, vcpkg and compiler inputs.
+the pinned CMeta source for Base and compiler inputs.
 
 Set `CHTTP_SDK_PROFILE` to the matching `sdk` entry from the matrix. With
 GitHub CLI authentication and curl available, run `slate exec sdk-prepare`

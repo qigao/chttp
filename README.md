@@ -15,10 +15,10 @@ plugins and CFlow execution; SaltsUtils supplies DataBind, IDL and Jinja.
 | Release input | SDK root | Responsibility |
 | --- | --- | --- |
 | `SALTS_BASE_VERSION=0.1.17` | `SALTS_BASE_ROOT` | Core, NativeIO, parsers, TinyTest |
-| `CMETA_VERSION=0.1.18` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
-| `SALTS_CNET_VERSION=0.1.31` | `SALTS_CNET_ROOT` | CNet and Crypto |
-| `SALTS_UTILS_VERSION=0.1.19` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
-| `VCPKG_CACHE_VERSION=0.1.9` | `VCPKG_INSTALLED_DIR` | Third-party packages and compiler contract |
+| `CMETA_VERSION=0.1.19` | `CMETA_ROOT` | CMeta, CFlow, CSTL, plugins |
+| `SALTS_CNET_VERSION=0.1.32` | `SALTS_CNET_ROOT` | CNet and Crypto |
+| `SALTS_UTILS_VERSION=0.1.20` | `SALTS_UTILS_ROOT` | DataBind, IDL, Jinja |
+| [vcpkg-cache master](https://github.com/qigao/vcpkg-cache/tree/master) | `VCPKG_INSTALLED_DIR` | Third-party packages and compiler contract |
 
 Use [`.env.example`](.env.example) to set the exact upstream versions and refs
 for SDK restoration. Slate reads the SDK roots and toolchain paths from `.env`
@@ -26,9 +26,9 @@ and accepts process environment overrides. Each SDK root must match the selected
 compiler, architecture and instrumentation. The platform and compiler select the
 vcpkg triplet within `VCPKG_INSTALLED_DIR`.
 
-SaltsUtils 0.1.19 selects CMeta 0.1.18 at
-`0e28577d353b7172d1e39f47f863ab6f877d7bf5` and SaltsBase 0.1.17.
-CMeta 0.1.18 uses SaltsCNet 0.1.31. `slate exec sdk-prepare` and
+SaltsUtils 0.1.20 selects CMeta 0.1.19 at
+`38d7869236acee5ef6fe1f2aabc5224492034f70` and SaltsBase 0.1.17.
+CMeta 0.1.19 uses SaltsCNet 0.1.32. `slate exec sdk-prepare` and
 `slate exec sdk-restore` verify the published SDKs against that composition
 for the selected profile.
 

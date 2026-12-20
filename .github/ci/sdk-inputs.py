@@ -13,7 +13,7 @@ args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 inputs = root / 'build/ci-inputs/chttp-sdks'
 upstream_fields = (
-    'VCPKG_CACHE_VERSION', 'SALTS_BASE_VERSION', 'CMETA_VERSION', 'CMETA_REF',
+    'SALTS_BASE_VERSION', 'CMETA_VERSION', 'CMETA_REF',
     'SALTS_CNET_VERSION', 'SALTS_UTILS_VERSION',
 )
 upstream = {key: os.environ[key] for key in upstream_fields}
@@ -98,7 +98,8 @@ if args.phase == 'qualify':
                     or manifest['repository'] != 'https://github.com/qigao/cmeta'
                     or manifest['commit'] != upstream['CMETA_REF']
                     or manifest['dependencies']['SaltsBase'] != upstream['SALTS_BASE_VERSION']
-                    or manifest['dependencies']['vcpkg-cache'] != upstream['VCPKG_CACHE_VERSION']
+                    or manifest['dependencies']['vcpkg-cache'] != 'master'
+                    or not re.fullmatch(r'[0-9a-f]{40}', manifest['cache_source'])
                     or manifest['dependencies']['SaltsCNet'] != upstream['SALTS_CNET_VERSION']):
                 raise ValueError('Unqualified CMeta release manifest')
             cmeta_cnet_source = manifest['dependencies']['SaltsCNetSource']
@@ -166,8 +167,9 @@ if args.phase == 'qualify':
                     raise ValueError('Release and SDK source trees differ')
         if repo == 'salts-utils':
             required = {'SaltsBase': upstream['SALTS_BASE_VERSION'], 'CMeta': upstream['CMETA_VERSION'],
-                        'cmetaCommit': upstream['CMETA_REF'], 'vcpkg-cache': upstream['VCPKG_CACHE_VERSION']}
-            if any(manifest['dependencies'][k] != v for k, v in required.items()):
+                        'cmetaCommit': upstream['CMETA_REF'], 'vcpkg-cache': 'master'}
+            if (any(manifest['dependencies'][k] != v for k, v in required.items())
+                    or not re.fullmatch(r'[0-9a-f]{40}', manifest['cache_source'])):
                 raise ValueError('Utils dependency composition differs from selected SDK inputs')
         if repo == 'salts-cnet' and any(
                 sdk['sdk_manifest']['base_version'] != upstream['SALTS_BASE_VERSION']

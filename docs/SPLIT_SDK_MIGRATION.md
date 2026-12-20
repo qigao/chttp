@@ -6,9 +6,9 @@ The former Salts/SaltsUtils prerelease composition mixed platform primitives,
 metadata, transport and utility ownership. CHttp now selects installed
 SaltsBase, CMeta, SaltsCNet and SaltsUtils SDKs explicitly.
 Their versions and roots come from the environment, with matching local dotenv
-examples and repository CI variables. `VCPKG_CACHE_VERSION` selects the shared
-infrastructure and published dependency trees; product configuration performs
-no downloads or dependency repair.
+examples and repository CI variables. The shared infrastructure follows
+`qigao/vcpkg-cache` master. CHttp installs its port manifest before Slate
+builds the product. CI records the infrastructure source in each SDK.
 
 The alternatives were retaining the floating monolithic NuGet families or
 building upstream sources whenever a published package was absent. Both obscure
